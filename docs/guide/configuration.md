@@ -51,8 +51,8 @@ your own config if you don't want to trust the project.
 
 ### Editing
 
-`luxe init` asks the first run's questions again (a theme, a provider, the tools, and the start
-screen) and writes the answers to `config.json`, changing only those keys. It also writes a
+`luxe init` asks the first run's questions again (a theme, the icons, a provider, the tools, and
+the start screen) and writes the answers to `config.json`, changing only those keys. It also writes a
 `config.schema.json` beside it so your editor can complete and check every key. `--defaults` writes
 a file that chooses nothing, without asking, and so does a run with no terminal; with a
 `config.json` already there, either one needs `--force`, which removes the old file first. luxe ignores a key it does
@@ -213,6 +213,7 @@ Every key in `config.json`, with its default.
 | `theme` | your Omarchy theme, else `luxe` | The theme; see [Appearance](appearance.md#themes) |
 | `colors` | | Single color overrides; see [Appearance](appearance.md#change-a-few-colors) |
 | `glyphs` | `auto` | Which icons to draw; see [Appearance](appearance.md#icons-and-fonts) |
+| `brand_icons` | unset | Draw the OpenAI, Claude and Copilot marks, which need Nerd Fonts 3.5 or later. Unset asks fontconfig; see [Appearance](appearance.md#icons-and-fonts) |
 | `images` | `auto` | How images are drawn; see [Appearance](appearance.md#images) |
 | `mouse` | `true` | Capture the mouse; see [The interface](interface.md#mouse-and-clipboard) |
 | `dashboard` | `true` | Open on the [start screen](interface.md#the-start-screen). `false` skips it; `{ "style": "minimal" }` shows the prompt alone. |

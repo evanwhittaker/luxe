@@ -235,6 +235,45 @@ async fn new_session_reuses_an_empty_session_instead_of_orphaning_it() {
     assert_eq!(count_jsonl(&sessions_root), 1, "reuse must not create a second session file");
 }
 
+/// A new session reports its empty window, so a front-end drops the fill of the session it left.
+/// Breaks if a load skips the reading when nothing is in the window yet: the dock kept showing the
+/// previous session's context share after `/new`.
+#[tokio::test]
+async fn a_new_session_reports_an_empty_window() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut store = JsonlSessionStore::new(tmp.path().join("sessions"));
+    let session_id = store.create("/tmp/test").unwrap();
+    let provider = Arc::new(CapturingProvider { seen_model: Arc::new(Mutex::new(None)) });
+    let (action_tx, mut event_rx) = Engine::spawn(base_config(store, session_id, provider));
+    let prime =
+        Action::SubmitUserMessage { content: "prime".into(), images: vec![], remediation: None };
+    action_tx.send(prime).await.unwrap();
+    events_until_turn_end(&mut event_rx).await;
+
+    action_tx.send(Action::NewSession).await.unwrap();
+    assert_eq!(window_reading_after_load(&mut event_rx).await, (0, 128_000));
+    action_tx.send(Action::Close).await.unwrap();
+}
+
+/// The `(used, window)` reading a session load sends, between its `SessionLoaded` and the state
+/// it settles into; panics when it settles without one.
+async fn window_reading_after_load(
+    event_rx: &mut tokio::sync::mpsc::Receiver<Event>,
+) -> (u32, u32) {
+    let mut loaded = false;
+    loop {
+        match event_rx.recv().await {
+            Some(Event::SessionLoaded { .. }) => loaded = true,
+            Some(Event::ContextUsage { used_tokens, context_window }) if loaded => {
+                return (used_tokens, context_window)
+            }
+            Some(Event::StateChanged(_)) if loaded => panic!("the load settled without a reading"),
+            Some(_) => {}
+            None => panic!("engine stopped before loading the new session"),
+        }
+    }
+}
+
 /// A turn with no model chosen is refused, and the transcript is left alone.
 ///
 /// luxe resolves no default: with nothing chosen the front-end hands the engine a model with an

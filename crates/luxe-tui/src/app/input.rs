@@ -93,8 +93,10 @@ pub(super) fn handle_key(app: &mut App, key: crossterm::event::KeyEvent) {
     use crossterm::event::{KeyCode, KeyModifiers};
 
     // Precedence, top to bottom: whatever is drawn nearest the reader owns the key. Each rung
-    // answers whether it took it; the composer at the bottom takes whatever is left.
-    if modal::modal_took(app, key)
+    // answers whether it took it; the composer at the bottom takes whatever is left. A selection
+    // painted over a pane or dialog is nearer still.
+    if super::selection::screen_key_took(app, &key)
+        || modal::modal_took(app, key)
         || picker::picker_took(app, key)
         || flyout::flyout_took(app, key)
         || review::review_layer_took(app, key)

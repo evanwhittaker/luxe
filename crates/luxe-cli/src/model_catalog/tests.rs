@@ -44,16 +44,20 @@ fn a_credential_that_enumerates_its_models_restricts_the_picker() {
 }
 
 /// Verified against the live backend: `gpt-5.3-codex` is an API model that the ChatGPT-account
-/// Codex endpoint rejects outright, and `gpt-5.6-sol` is one it serves. A heuristic on the id
-/// ("contains codex") got this exactly backwards, so the catalog names the served set.
+/// Codex endpoint rejects outright, and `gpt-6.2-sol` is one it serves. A heuristic on the id
+/// ("contains codex") got this exactly backwards, so the catalog names the served set. Breaks if
+/// the served list drops a current model or keeps one OpenAI retired from ChatGPT sign-in.
 #[test]
 fn codex_offers_what_a_chatgpt_account_can_actually_run() {
-    assert!(offers_model("openai-codex", "gpt-5.6-sol", &[]));
-    assert!(offers_model("codex", "gpt-5.4", &[]), "aliases resolve too");
-    assert!(offers_model("openai-codex", "gpt-5.3-codex-spark", &[]));
+    assert!(offers_model("openai-codex", "gpt-6.2-sol", &[]));
+    assert!(offers_model("codex", "gpt-6-luna", &[]), "aliases resolve too");
     assert!(
         !offers_model("openai-codex", "gpt-5.3-codex", &[]),
         "the API-only Codex model 400s on a ChatGPT account"
+    );
+    assert!(
+        !offers_model("openai-codex", "gpt-5.5", &[]),
+        "retired from ChatGPT sign-in, still an API model"
     );
     // The plain OpenAI provider serves its whole catalog.
     assert!(offers_model("openai", "gpt-5.3-codex", &[]));

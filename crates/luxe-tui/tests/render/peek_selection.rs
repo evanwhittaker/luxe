@@ -221,3 +221,26 @@ fn a_drag_over_the_unified_diff_copies_its_code() {
     let copy = copied(&mut app);
     assert_eq!(copy.as_deref(), Some("let total = a + b;\nlet total = a - b;"));
 }
+
+/// A right-click on a diff selection offers Copy, as the File view's does. Breaks if the menu only
+/// knows the File view's line picks.
+#[test]
+fn a_right_click_on_a_diff_selection_offers_copy() {
+    let (width, height) = (90, 24);
+    let backend = test_backend(width, height);
+    let (mut app, mut rx) = create_app_with_engine();
+    app.update(Msg::TerminalResized { width, height });
+    app.dock.hide();
+    app.workspace = Some(changed_workspace("peek-select-menu", 2));
+    let path = "src/module00/file00.rs";
+    open_changes_with(&mut app, &mut rx, path, Some(one_hunk_file(path)));
+    let buffer = render_app(&mut app, &backend);
+    let (x, y) = find(&buffer, "let total = a + b;", width, height);
+    drag(&mut app, (x, y), (x + 9, y));
+    mouse(&mut app, MouseEventKind::Down(MouseButton::Right), (x + 2, y));
+    let menu = app.overlays.context_menu.as_ref().expect("a menu over the selection");
+    let labels: Vec<&str> = menu.items.iter().map(|item| item.label.as_str()).collect();
+    assert_eq!(labels, ["Copy", "Clear the selection"]);
+    app.update(Msg::ChooseMenuItem(0));
+    assert_eq!(app.outbox.copy.as_deref(), Some("let total"));
+}

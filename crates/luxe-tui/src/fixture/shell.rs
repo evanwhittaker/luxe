@@ -131,7 +131,11 @@ fn seed_setup(app: &mut App, scenario: FixtureScenario) {
     if scenario == FixtureScenario::SetupTools {
         use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
         let key = |code| KeyEvent::new(code, KeyModifiers::NONE);
+        // Past the icons step on "I can see them all", wherever detection put the cursor
         let keys = [
+            KeyCode::Enter,
+            KeyCode::Up,
+            KeyCode::Up,
             KeyCode::Enter,
             KeyCode::Up,
             KeyCode::Down,

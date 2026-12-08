@@ -26,7 +26,7 @@ async fn codex_still_reports_plan_headroom() {
 
     // The smallest request that still gets a real response: one word in, one word out.
     let body = serde_json::json!({
-        "model": "gpt-5.6-sol",
+        "model": "gpt-6.2-sol",
         "stream": true,
         "store": false,
         "instructions": "Answer in one word.",

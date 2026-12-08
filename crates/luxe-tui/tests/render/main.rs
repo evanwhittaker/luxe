@@ -48,6 +48,7 @@ mod reveal;
 mod review_context;
 mod review_guide;
 mod routing;
+mod screen_select;
 mod selection;
 mod steering;
 mod support;

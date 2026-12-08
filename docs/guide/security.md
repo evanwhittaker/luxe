@@ -327,6 +327,8 @@ There is no telemetry. luxe connects only to:
 6. Your device's push service (Apple's, for an iPhone), when you turn on notifications in the
    [`luxe remote`](remote.md#notifications) app, sealed so only that device can read them
    (turning them off in the app stops it)
+7. GitHub, once, if you pick **Install a Nerd Font for me** in setup: `curl` downloads the font from
+   the latest [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts) release, over HTTPS only
 
 None of them carries anything about you or your machine. The update check sends no version,
 platform or identifier; it downloads a public file and compares versions locally.

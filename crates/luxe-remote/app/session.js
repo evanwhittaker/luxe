@@ -153,7 +153,7 @@ function composerFacts(view) {
   const { statusLine, models } = view;
   return {
     mode: statusLine.mode.value,
-    started: statusLine.started.value,
+    clock: statusLine.clock.value,
     facts: statusLine.facts.value,
     models: models.listing.value,
     askModels: () => models.ask(view.send),

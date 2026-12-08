@@ -57,6 +57,9 @@ pub(in crate::view::guided_review) fn render_first_file_diff(
     let mut lines = drawn.lines;
     append_end_of_reading(&mut lines, app, review, (&groups, drawn_end), area.height);
     frame.render_widget(Paragraph::new(lines), area);
+    let gutter = ACTIVE_BAR_WIDTH + gutter_width(&file.hunks) * 2 + UNIFIED_NUMBER_CHROME;
+    let area_gutter = (area, gutter);
+    super::super::publish_pane(frame, app, area_gutter, crate::mouse::ScreenArea::ReviewDiff);
 }
 
 /// A unified window laid out from one top row, before anything is published or drawn.

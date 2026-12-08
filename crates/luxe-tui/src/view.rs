@@ -94,6 +94,7 @@ fn render_surface(f: &mut Frame, app: &mut App) {
 
     if app.current_view == ViewMode::Configuration {
         surfaces::render_configuration(f, size, app);
+        crate::screen_text::publish_marked(f.buffer_mut(), app);
         return;
     }
 
@@ -317,10 +318,12 @@ fn render_covering_overlays(f: &mut Frame, app: &mut App, above_composer: Rect) 
     if let Some(ref panel) = app.overlays.github {
         let frame = app.status.spinner_frame;
         crate::github_panel::render(f, size, panel, &app.theme_styles, frame, &app.hit);
+        crate::screen_text::publish_marked(f.buffer_mut(), app);
     }
     if let Some(ref card) = app.overlays.pull_request_card {
         let frame = app.status.spinner_frame;
         crate::github_detail::render_card(f, size, card, frame, &app.theme_styles, &app.hit);
+        crate::screen_text::publish_marked(f.buffer_mut(), app);
     }
     if let Some(ref find) = app.overlays.find {
         crate::find::render_find(f, above_composer, find, &app.theme_styles, &app.hit);

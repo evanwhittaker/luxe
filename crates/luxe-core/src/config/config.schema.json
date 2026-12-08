@@ -56,6 +56,10 @@
       "default": "auto",
       "description": "How much glyph fidelity the TUI asks for. Icons are decoration \u2014 the words beside them carry the meaning \u2014 so every setting is fully usable. nerd draws Material Design icons from a Nerd Font (the look luxe ships with); nerd_wide draws the same icons with a second cell of clearance, for a Nerd Font's non-Mono cut, whose icons carry two cells of ink behind a one-cell advance and so paint over the space after them; unicode uses Geometric Shapes and Arrows only, so no patched font is needed; ascii reduces to plain punctuation for a minimal or non-UTF-8 terminal. auto (default) picks nerd where those glyphs can actually be drawn \u2014 kitty bundles its own symbol font, and elsewhere fontconfig is asked whether any installed font provides them \u2014 and unicode otherwise. auto never picks nerd_wide: both cuts of a face report the same advance, so there is nothing to measure."
     },
+    "brand_icons": {
+      "type": "boolean",
+      "description": "Draw the OpenAI, Claude and Copilot marks with the nerd icons. Only Nerd Fonts 3.5 and later have them. Unset (default), luxe asks fontconfig whether a font has them, which only answers on Linux; elsewhere each falls back to a plainer mark. Setup sets this to true once you've seen them drawn."
+    },
     "images": {
       "type": "string",
       "enum": ["auto", "pixels", "sixel", "blocks", "off"],

@@ -3,6 +3,22 @@
 
 use super::*;
 
+/// Another session starts with an empty window; reloading the same one keeps its reading.
+/// Breaks if a switch keeps the fill of the session left behind, which the dock showed after
+/// `/new` from a resumed session.
+#[test]
+fn switching_sessions_drops_the_window_fill_of_the_last() {
+    let (mut app, _rx) = mode_app();
+    let load =
+        |id: &str| Msg::Engine(Event::SessionLoaded { session_id: id.into(), messages: vec![] });
+    app.update(load("old"));
+    app.status.context_pct = 42.0;
+    app.update(load("old"));
+    assert_eq!(app.status.context_pct, 42.0, "the same session keeps its reading");
+    app.update(load("new"));
+    assert_eq!(app.status.context_pct, 0.0);
+}
+
 /// A resumed transcript shows what the user wrote, and none of the notes that rode with it.
 #[test]
 fn a_replayed_mode_note_is_not_a_user_message() {

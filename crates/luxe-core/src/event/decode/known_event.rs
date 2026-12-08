@@ -80,6 +80,9 @@ pub(super) enum KnownEvent {
     },
     StateChanged(EngineState),
     TurnStarted,
+    TurnRunning {
+        elapsed_ms: u64,
+    },
     TurnEnded {
         reason: StopReason,
     },

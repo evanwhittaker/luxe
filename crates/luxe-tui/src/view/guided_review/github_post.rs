@@ -12,6 +12,7 @@ mod preview;
 use super::overlays::overlay_block;
 use crate::app::App;
 use crate::glyphs::Icon;
+use crate::mouse::ScreenArea;
 use crate::theme::styles::ThemeStyles;
 use items::{items, list_lines, Item};
 use luxe_core::github::ReviewEvent;
@@ -99,6 +100,7 @@ fn post_preview_head(
     // The verdict is the one choice the dialog asks for, so it sits between rules of its own
     let inner = width.saturating_sub(3);
     let mut head = vec![Line::from(Span::styled(title, styles.accent)), rule(inner, styles)];
+    debug_assert_eq!(head.len(), VERDICT_LINE, "the verdicts sit where the clicks look");
     head.push(verdict_row(post, styles));
     head.push(rule(inner, styles));
     head
@@ -165,10 +167,40 @@ fn rule(inner: u16, styles: &ThemeStyles) -> Line<'static> {
     Line::from(Span::styled("─".repeat(usize::from(inner.saturating_sub(1))), styles.border_muted))
 }
 
+/// The head line the verdict tabs are drawn on, before wrapping: under the title and its rule.
+const VERDICT_LINE: usize = 2;
+
+/// A verdict's tab label, with GitHub's icon for it.
+fn verdict_label(verdict: ReviewEvent) -> String {
+    use crate::glyphs::icon_label;
+    match verdict {
+        ReviewEvent::Comment => icon_label(Icon::ReviewComment.glyph(), "Comment"),
+        ReviewEvent::Approve => icon_label(Icon::ReviewApprove.glyph(), "Approve"),
+        ReviewEvent::RequestChanges => {
+            icon_label(Icon::ReviewRequestChanges.glyph(), "Request changes")
+        }
+    }
+}
+
+/// Makes each verdict tab a click target. `head` is the unwrapped head, so the row the tabs land
+/// on counts the title's wrapped rows above them; `area` is where the wrapped head was drawn.
+fn publish_verdicts(app: &App, head: &[Line<'static>], area: Rect, inner: u16) {
+    let above: usize = head
+        .iter()
+        .take(VERDICT_LINE)
+        .map(|line| crate::widgets::wrap_line(line, inner.into()).len())
+        .sum();
+    let Some(y) = u16::try_from(above).ok().filter(|y| *y < area.height) else { return };
+    let labels = crate::guided_review::GithubPost::ALL_VERDICTS.map(verdict_label);
+    let labels = labels.each_ref().map(String::as_str);
+    let row = Rect { y: area.y + y, height: 1, ..area };
+    let strip = crate::mouse::TabStrip::GithubVerdict;
+    crate::picker::publish_tabs(&mut app.hit.borrow_mut(), row, &labels, 0, strip);
+}
+
 /// The verdicts on offer as tabs, each with GitHub's icon for it: the chosen one cut the way every
 /// open tab is, the ones GitHub will not take dimmed.
 fn verdict_row(post: &crate::guided_review::GithubPost, styles: &ThemeStyles) -> Line<'static> {
-    use crate::glyphs::{icon_label, Icon};
     let on_offer = post.verdicts();
     let surface = styles
         .selected_bg
@@ -176,14 +208,8 @@ fn verdict_row(post: &crate::guided_review::GithubPost, styles: &ThemeStyles) ->
         .unwrap_or_else(|| styles.slab.at(crate::theme::styles::Depth::Raised));
     let bold = Style::new().add_modifier(ratatui::style::Modifier::BOLD);
     let mut spans = Vec::new();
-    for verdict in [ReviewEvent::Comment, ReviewEvent::Approve, ReviewEvent::RequestChanges] {
-        let label = match verdict {
-            ReviewEvent::Comment => icon_label(Icon::ReviewComment.glyph(), "Comment"),
-            ReviewEvent::Approve => icon_label(Icon::ReviewApprove.glyph(), "Approve"),
-            ReviewEvent::RequestChanges => {
-                icon_label(Icon::ReviewRequestChanges.glyph(), "Request changes")
-            }
-        };
+    for verdict in crate::guided_review::GithubPost::ALL_VERDICTS {
+        let label = verdict_label(verdict);
         if verdict == post.verdict {
             spans.extend(crate::widgets::slab(
                 [Span::styled(label, styles.accent)],
@@ -238,8 +264,9 @@ fn draw(
     let styles = &app.theme_styles;
     // Borders and the block's left pad
     let inner = width.saturating_sub(3);
+    let unwrapped = head;
     let head: Vec<Line<'static>> =
-        head.iter().flat_map(|line| crate::widgets::wrap_line(line, inner.into())).collect();
+        unwrapped.iter().flat_map(|line| crate::widgets::wrap_line(line, inner.into())).collect();
     let selected = items.map_or(0, |items| post.selected.min(items.len().saturating_sub(1)));
     let layout = items.map(|items| (items, split(inner)));
 
@@ -276,7 +303,10 @@ fn draw(
     let content = crate::widgets::render_footed(frame, block, popup, &keys, None, styles);
 
     let head_rows = u16::try_from(head.len()).unwrap_or(u16::MAX).min(content.height);
-    frame.render_widget(Paragraph::new(head), Rect { height: head_rows, ..content });
+    let head_area = Rect { height: head_rows, ..content };
+    frame.render_widget(Paragraph::new(head), head_area);
+    publish_verdicts(app, &unwrapped, head_area, inner);
+    publish_text(frame, app, head_area, ScreenArea::GithubPost);
     let top = content.y + head_rows + u16::try_from(gap).unwrap_or(0);
     let body = Rect { y: top, height: content.bottom().saturating_sub(top), ..content };
     let Some((items, split)) = layout else { return };
@@ -284,7 +314,7 @@ fn draw(
         return;
     }
     let item = &items[selected];
-    match split {
+    let text_area = match split {
         Some((list, pane)) => {
             let rows = list_lines(app, items, selected, list.into());
             let at = rows.iter().position(|(item, _)| *item == Some(selected)).unwrap_or(0);
@@ -294,6 +324,8 @@ fn draw(
             frame.render_widget(Paragraph::new(rows), Rect { width: list, ..body });
             let text = scrolled(pane_lines(app, item, pane.into()), post.scroll, body.height);
             crate::picker::render_pane(frame, body, list, pane, &text, styles);
+            let pane_x = body.x + list + crate::picker::PANE_GUTTER;
+            Rect { x: pane_x, width: pane.min(body.right().saturating_sub(pane_x)), ..body }
         }
         None => {
             let rows: Vec<Line<'static>> = list_lines(app, items, selected, body.width.into())
@@ -308,7 +340,16 @@ fn draw(
             let text =
                 scrolled(pane_lines(app, item, body.width.into()), post.scroll, text_area.height);
             frame.render_widget(Paragraph::new(text), text_area);
+            text_area
         }
+    };
+    publish_text(frame, app, text_area, ScreenArea::GithubPostItem);
+}
+
+/// Makes text the dialog just drew selectable, unless the summary's composer is open over it.
+fn publish_text(frame: &mut Frame, app: &App, area: Rect, screen: ScreenArea) {
+    if app.guided_review_workspace.finding_draft.is_none() {
+        crate::screen_text::publish(frame.buffer_mut(), app, area, screen);
     }
 }
 

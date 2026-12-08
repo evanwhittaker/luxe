@@ -449,6 +449,10 @@ your clipboard. The conversation scrolls to keep the end you are moving in view:
 | `ctrl+shift+c`, `ctrl+insert`, `super+c` | Copy it |
 | `esc` | Drop it |
 
+A review's diff and guide, a pull request's description, `/github`, `/pr` and the Post to GitHub
+dialog select the same way. A drag that starts on code leaves the line numbers out. Their selection
+holds what's on screen, so scrolling or any key but copy lets it go.
+
 Right-click a selection for **Copy**, or the composer for **Paste**. Click a message to copy all of
 it.
 

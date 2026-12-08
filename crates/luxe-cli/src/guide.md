@@ -337,6 +337,15 @@ which brings its own. On macOS and Windows without fontconfig, it picks `unicode
 have a Nerd Font. If icons sit flush against the word beside them, you have the wide build of your Nerd
 Font: switch to its `Mono` build (see [Fonts](install.md#fonts)), or set `nerd_wide`.
 
+The OpenAI, Claude and Copilot marks are newer than the rest: only Nerd Fonts 3.5 and later have
+them. `brand_icons` says whether to draw them. Left unset, luxe asks fontconfig, and without it
+each provider wears a plainer icon. Setup's Icons step sets `"glyphs": "nerd"` and
+`"brand_icons": true` when you tell it you can see them.
+
+```json title="~/.config/luxe/config.json"
+{ "glyphs": "nerd", "brand_icons": true }
+```
+
 Fonts that draw every character luxe uses, measured against the font files:
 
 | Font | Missing | Width |
@@ -533,7 +542,7 @@ script can tell a failure from an answer without reading the output.
 | `luxe docs [page]` | Read this guide, offline and for the installed version. `--search <words>` finds lines across every page. |
 | `luxe doctor` | Check which tools, language servers and debug adapters work |
 | `luxe update` | Update luxe with the command for however it was installed; see [Updates](configuration.md#updates). `--check` only reports. |
-| `luxe init` | Set up a theme, a provider, the tools and the start screen, and write them to `~/.config/luxe/config.json`. `--defaults` skips the questions, `--force` starts from an empty file; see [Editing](configuration.md#editing). |
+| `luxe init` | Set up a theme, the icons (installing a Nerd Font if you ask), a provider, the tools and the start screen, and write them to `~/.config/luxe/config.json`. `--defaults` skips the questions, `--force` starts from an empty file; see [Editing](configuration.md#editing). |
 | `luxe wire <log>` | Summarize a `LUXE_WIRE_LOG` capture; see [Troubleshooting](troubleshooting.md#see-what-is-sent-to-the-model). `--tools` breaks the tool schemas' size down per tool. |
 
 Every command also takes the model and permission flags above.
@@ -813,8 +822,8 @@ your own config if you don't want to trust the project.
 
 ### Editing
 
-`luxe init` asks the first run's questions again (a theme, a provider, the tools, and the start
-screen) and writes the answers to `config.json`, changing only those keys. It also writes a
+`luxe init` asks the first run's questions again (a theme, the icons, a provider, the tools, and
+the start screen) and writes the answers to `config.json`, changing only those keys. It also writes a
 `config.schema.json` beside it so your editor can complete and check every key. `--defaults` writes
 a file that chooses nothing, without asking, and so does a run with no terminal; with a
 `config.json` already there, either one needs `--force`, which removes the old file first. luxe ignores a key it does
@@ -975,6 +984,7 @@ Every key in `config.json`, with its default.
 | `theme` | your Omarchy theme, else `luxe` | The theme; see [Appearance](appearance.md#themes) |
 | `colors` | | Single color overrides; see [Appearance](appearance.md#change-a-few-colors) |
 | `glyphs` | `auto` | Which icons to draw; see [Appearance](appearance.md#icons-and-fonts) |
+| `brand_icons` | unset | Draw the OpenAI, Claude and Copilot marks, which need Nerd Fonts 3.5 or later. Unset asks fontconfig; see [Appearance](appearance.md#icons-and-fonts) |
 | `images` | `auto` | How images are drawn; see [Appearance](appearance.md#images) |
 | `mouse` | `true` | Capture the mouse; see [The interface](interface.md#mouse-and-clipboard) |
 | `dashboard` | `true` | Open on the [start screen](interface.md#the-start-screen). `false` skips it; `{ "style": "minimal" }` shows the prompt alone. |
@@ -2346,7 +2356,24 @@ luxe draws its icons from a [Nerd Font](https://www.nerdfonts.com/) when your te
 Without one, it falls back to plain characters on its own, and every icon has a word beside it, so
 nothing becomes unreadable.
 
-The screenshots use **JetBrains Mono Nerd Font Mono**:
+The first run checks for you. Setup's **Icons** step draws a row of icons, including the OpenAI and
+Claude marks, and asks whether you can see them. If you can't, **Install a Nerd Font for me**
+downloads JetBrains Mono Nerd Font Mono from the latest Nerd Fonts release on GitHub. It copies the
+font into your own fonts folder, so it doesn't need admin rights:
+
+| System | Folder |
+| --- | --- |
+| Linux | `~/.local/share/fonts/luxe`, then `fc-cache` |
+| macOS | `~/Library/Fonts` |
+| Windows | `%LOCALAPPDATA%\Microsoft\Windows\Fonts`, registered for your account |
+
+Then it shows the setting that makes your terminal use the font. Restart the terminal and look
+again. On Linux, many terminals find the font without either step. `luxe init` asks again any time.
+
+The OpenAI, Claude and Copilot marks need Nerd Fonts 3.5 or later. A package manager's build can be
+older, so check the version if those three show as boxes.
+
+To install a font yourself, the screenshots use **JetBrains Mono Nerd Font Mono**:
 
 ```bash
 brew install --cask font-jetbrains-mono-nerd-font   # macOS
@@ -2867,6 +2894,10 @@ your clipboard. The conversation scrolls to keep the end you are moving in view:
 | `shift` + an arrow, `home` or `end` | Grow or shrink the selection |
 | `ctrl+shift+c`, `ctrl+insert`, `super+c` | Copy it |
 | `esc` | Drop it |
+
+A review's diff and guide, a pull request's description, `/github`, `/pr` and the Post to GitHub
+dialog select the same way. A drag that starts on code leaves the line numbers out. Their selection
+holds what's on screen, so scrolling or any key but copy lets it go.
 
 Right-click a selection for **Copy**, or the composer for **Paste**. Click a message to copy all of
 it.
@@ -3687,10 +3718,12 @@ Reviewing changes and opening a pull request need a Git repository. A pull reque
 branch other than the one it merges into; `luxe --worktree` makes one for you, in a
 [worktree](github.md#work-in-a-worktree) of its own.
 
-The first time, luxe asks four questions: a theme, a provider, which tools the agent can use, and
-what luxe opens on. Each one previews or explains itself, and `enter` moves on. `s` skips setup and
-keeps none of the answers, though a provider you signed in to stays signed in. Your answers go to
-`~/.config/luxe/config.json`, and `/settings` or `luxe init` changes them later.
+The first time, luxe asks five questions: a theme, whether your font draws its icons, a provider,
+which tools the agent can use, and what luxe opens on. If the icons show as boxes, setup can
+[install a font](install.md#fonts) for you. Each one previews or explains itself, and `enter` moves
+on. `s` skips setup and keeps none of the answers, though a provider you signed in to stays signed
+in. Your answers go to `~/.config/luxe/config.json`, and `/settings` or `luxe init` changes them
+later.
 
 ![Setup, on its theme step](images/quickstart-setup.svg)
 
@@ -4583,10 +4616,11 @@ luxe join           # the one running in this folder
 luxe join 5898d57b  # one by the start of its id, or by its luxe's process id
 ```
 
-After `ready` comes the session so far: `session_loaded` with the transcript, the latest
-`state_changed`, `session_usage` and `workspace_updated`, a `tool_activity_updated` for each call
-of a turn in flight, and any `permission_requested` or `question_asked` still waiting. Then the
-live events, the same ones the interface gets.
+After `ready` comes the session so far: `session_loaded` with the transcript, `turn_started` and
+`turn_running` if a turn is under way, the latest `state_changed`, `session_usage` and
+`workspace_updated`, a `tool_activity_updated` for each call of a turn in flight, and any
+`permission_requested` or `question_asked` still waiting. Then the live events, the same ones the
+interface gets.
 
 A joined client is a guest in someone else's session:
 
@@ -4764,6 +4798,7 @@ There are around sixty. These are the ones a front end is built on:
 | `permission_requested` | **Answer it** with `respond_permission`, or the turn waits. If `always_patterns` is empty, offer only `once` and `reject`. |
 | `question_asked` | **Answer it** with `answer_question` |
 | `turn_started` | A turn began, from any client. It comes before the turn's message is saved, and `turn_ended` always follows. A client joining mid-turn gets it as part of catching up. |
+| `turn_running` | Only for a client joining mid-turn, right after its `turn_started`: `elapsed_ms` is how long the turn has run, leaving out time spent waiting on an answer, so the client's timer agrees with the TUI's |
 | `turn_ended` | The turn finished; `reason` says why |
 | `provider_retrying` | The provider failed before answering, and luxe is trying again |
 | `state_changed` | Model, thinking level, mode, and whether a turn is running |
@@ -5184,6 +5219,8 @@ There is no telemetry. luxe connects only to:
 6. Your device's push service (Apple's, for an iPhone), when you turn on notifications in the
    [`luxe remote`](remote.md#notifications) app, sealed so only that device can read them
    (turning them off in the app stops it)
+7. GitHub, once, if you pick **Install a Nerd Font for me** in setup: `curl` downloads the font from
+   the latest [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts) release, over HTTPS only
 
 None of them carries anything about you or your machine. The update check sends no version,
 platform or identifier; it downloads a public file and compares versions locally.

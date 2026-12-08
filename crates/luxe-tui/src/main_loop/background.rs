@@ -102,6 +102,10 @@ pub(super) fn spawn_requested(app: &mut App, channels: &Channels) {
         }
     }
 
+    if std::mem::take(&mut app.outbox.font_install) {
+        spawn_font_install(channels.listed_tx.clone());
+    }
+
     if std::mem::take(&mut app.outbox.model_probe) {
         if let Some(probe) = app.model_sources.as_ref().and_then(|sources| sources.probe.clone()) {
             let tx = channels.menu_tx.clone();
@@ -125,6 +129,22 @@ pub(super) fn spawn_requested(app: &mut App, channels: &Channels) {
             }
         });
     }
+}
+
+/// Installs the Nerd Font setup asked for, and answers with where it went or why it didn't.
+fn spawn_font_install(tx: mpsc::Sender<Msg>) {
+    tokio::spawn(async move {
+        use luxe_core::font_setup::{install, InstallPlan};
+        let outcome = match InstallPlan::for_this_machine() {
+            Ok(plan) => install(&plan).await,
+            Err(error) => Err(error),
+        };
+        let outcome = outcome.map_err(|error| {
+            tracing::warn!(%error, "the nerd font install failed");
+            error.to_string()
+        });
+        let _ = tx.send(Msg::FontInstalled(outcome)).await;
+    });
 }
 
 /// Asks the terminal itself to take the copies no local clipboard did, and answers whether the

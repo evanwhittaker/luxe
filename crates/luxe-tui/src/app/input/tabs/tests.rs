@@ -124,6 +124,71 @@ fn a_detail_under_a_dialog_takes_no_tab_click() {
     assert_eq!(card_detail(&app), before, "the dialog and the tab under it are left alone");
 }
 
+/// The Post to GitHub dialog, prepared and ready to post as a comment.
+fn github_post() -> App {
+    let mut app =
+        seeded_app("nord", FixtureScenario::GuidedReviewPullRequestPost).expect("a post fixture");
+    let post = app.guided_review_workspace.github_post.as_mut().expect("open");
+    post.verdict = luxe_core::github::ReviewEvent::Comment;
+    app
+}
+
+fn verdict(app: &App) -> luxe_core::github::ReviewEvent {
+    app.guided_review_workspace.github_post.as_ref().expect("still open").verdict
+}
+
+/// Draws a frame, then clicks verdict tab `index` where it was drawn.
+fn click_verdict(app: &mut App, index: usize) {
+    draw(app);
+    let region = tab_region(app, TabStrip::GithubVerdict, index);
+    click(app, region);
+}
+
+/// Each verdict tab picks its own verdict, and clicking back to Comment works too. Breaks if the
+/// dialog stops publishing the tabs, or a click steps the verdict instead of picking the one
+/// clicked: Request changes is two steps from Comment, so a step lands on Approve.
+#[test]
+fn a_click_on_a_verdict_tab_picks_that_verdict() {
+    use luxe_core::github::ReviewEvent;
+    let mut app = github_post();
+    let buffer = draw(&mut app);
+    let strip = TabStrip::GithubVerdict;
+    let region = tab_region(&app, strip, 2);
+    assert!(text_in(&buffer, region).contains("Request changes"), "the region is over its label");
+
+    click(&mut app, region);
+    assert_eq!(verdict(&app), ReviewEvent::RequestChanges);
+    click_verdict(&mut app, 1);
+    assert_eq!(verdict(&app), ReviewEvent::Approve);
+    click_verdict(&mut app, 0);
+    assert_eq!(verdict(&app), ReviewEvent::Comment);
+}
+
+/// On the reader's own pull request only Comment is on offer, so a click on Approve leaves the
+/// verdict alone and says why, the way Tab does.
+#[test]
+fn a_click_on_a_verdict_github_refuses_says_why() {
+    use luxe_core::github::ReviewEvent;
+    let mut app = github_post();
+    let post = app.guided_review_workspace.github_post.as_mut().expect("open");
+    post.prepared.as_mut().expect("prepared").own_pull_request = true;
+    click_verdict(&mut app, 1);
+    assert_eq!(verdict(&app), ReviewEvent::Comment);
+    let toast = app.status.toast.as_ref().map(|(text, _)| text.as_str()).unwrap_or_default();
+    assert!(toast.contains("your own pull request"), "{toast}");
+}
+
+/// A post on its way holds its verdict against a click, as it does against Tab.
+#[test]
+fn a_verdict_tab_click_waits_out_a_post_in_flight() {
+    let mut app = github_post();
+    draw(&mut app);
+    let region = tab_region(&app, TabStrip::GithubVerdict, 1);
+    app.guided_review_workspace.github_post.as_mut().expect("open").posting = true;
+    click(&mut app, region);
+    assert_eq!(verdict(&app), luxe_core::github::ReviewEvent::Comment);
+}
+
 #[test]
 fn a_click_on_a_mention_tab_opens_it_and_lists_what_it_needs() {
     let mut app = chat();

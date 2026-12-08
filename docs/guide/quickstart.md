@@ -20,10 +20,12 @@ Reviewing changes and opening a pull request need a Git repository. A pull reque
 branch other than the one it merges into; `luxe --worktree` makes one for you, in a
 [worktree](github.md#work-in-a-worktree) of its own.
 
-The first time, luxe asks four questions: a theme, a provider, which tools the agent can use, and
-what luxe opens on. Each one previews or explains itself, and `enter` moves on. `s` skips setup and
-keeps none of the answers, though a provider you signed in to stays signed in. Your answers go to
-`~/.config/luxe/config.json`, and `/settings` or `luxe init` changes them later.
+The first time, luxe asks five questions: a theme, whether your font draws its icons, a provider,
+which tools the agent can use, and what luxe opens on. If the icons show as boxes, setup can
+[install a font](install.md#fonts) for you. Each one previews or explains itself, and `enter` moves
+on. `s` skips setup and keeps none of the answers, though a provider you signed in to stays signed
+in. Your answers go to `~/.config/luxe/config.json`, and `/settings` or `luxe init` changes them
+later.
 
 ![Setup, on its theme step](images/quickstart-setup.svg)
 

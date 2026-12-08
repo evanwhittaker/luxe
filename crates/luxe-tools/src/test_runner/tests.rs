@@ -354,6 +354,8 @@ async fn a_dropped_test_run_leaves_no_child() {
         // far enough to spawn the tree, then dropped, exactly as a cancel does
         let _ = tokio::time::timeout(Duration::from_millis(900), &mut run).await;
     }
+    // a killed group can still finish a `touch` already under way, so let the kill land first
+    tokio::time::sleep(Duration::from_millis(300)).await;
     let _ = std::fs::remove_file(&marker);
     tokio::time::sleep(Duration::from_millis(1_200)).await;
     assert!(!marker.exists(), "a cancelled test run left its grandchild running");

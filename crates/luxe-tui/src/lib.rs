@@ -51,6 +51,7 @@ pub mod question_prompt;
 pub mod ref_provider;
 pub mod restack_panel;
 pub mod reveal;
+pub(crate) mod screen_text;
 pub mod scroll;
 pub mod search;
 pub mod selection;

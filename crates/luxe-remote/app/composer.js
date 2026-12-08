@@ -28,11 +28,12 @@ import { SteeringTray, restoredDraft } from "./tray.js";
 /** @import { Listing } from "./models.js" */
 /** @import { Steer } from "./pending.js" */
 /** @import { Draft, Listings } from "./picker.js" */
+/** @import { TurnClock } from "./status.js" */
 /** @typedef {ReturnType<typeof usePhotos>} Photos */
 /**
- * What the session reports that the composer shows: the mode (empty until the host says it), when
- * the running turn started, the facts the quick picks mark, and the models they offer.
- * @typedef {{ mode: string, started: number, facts: Record<string, any>, models: Listing,
+ * What the session reports that the composer shows: the mode (empty until the host says it), the
+ * running turn's clock, the facts the quick picks mark, and the models they offer.
+ * @typedef {{ mode: string, clock: TurnClock, facts: Record<string, any>, models: Listing,
  *   askModels: () => void }} SessionFacts
  */
 
@@ -62,7 +63,7 @@ export function Composer({ busy, live, steering, listings, session, send, run, o
   return html`<form class=${`composer mode-${session.mode || "build"}`} onSubmit=${submit}>
     <${Picker} draft=${draft} listings=${listings} send=${send} place=${setDraft} run=${(/** @type {string} */ text) => run(text) && clear()} />
     <${SteeringTray} held=${steering} withdraw=${() => takeBack({ kind: "withdraw_steering" })} />
-    <${ActivityRow} mode=${session.mode} busy=${busy} started=${session.started} send=${send} />
+    <${ActivityRow} mode=${session.mode} busy=${busy} clock=${session.clock} send=${send} />
     <div class="composer-panel">
       <${PhotoStrip} photos=${photos} />
       <${MessageBox} draft=${draft} setDraft=${setDraft} busy=${busy} live=${live} submit=${submit} />

@@ -164,23 +164,29 @@ fn the_rail_says_when_no_model_is_selected() {
 #[test]
 fn the_review_row_waits_for_its_spend_to_settle() {
     use luxe_core::usage::{SessionUsage, SourceUsage, UsageSource, UsageTotals};
+    // The agent spent $1.00 before the review, and nothing during it
     let spent = |review: f64| {
         let totals = |cost_usd| UsageTotals { calls: 1, cost_usd, ..Default::default() };
         SessionUsage {
-            total: totals(review),
-            by_source: vec![SourceUsage { source: UsageSource::Review, totals: totals(review) }],
+            total: UsageTotals { calls: 2, cost_usd: 1.0 + review, ..Default::default() },
+            by_source: vec![
+                SourceUsage { source: UsageSource::Agent, totals: totals(1.0) },
+                SourceUsage { source: UsageSource::Review, totals: totals(review) },
+            ],
         }
     };
-    let review_row = |app: &App| {
+    let row = |app: &App, label: &str| {
         telemetry_lines(app)
             .iter()
             .map(text)
-            .find(|row| row.starts_with("review"))
-            .map(|row| row.trim_start_matches("review").trim().to_owned())
+            .find(|row| row.starts_with(label))
+            .map(|row| row.trim_start_matches(label).trim().to_owned())
     };
+    let review_row = |app: &App| row(app, "review");
     let mut app = app();
     app.status.session = spent(0.10);
     assert_eq!(review_row(&app).as_deref(), Some("$0.10"));
+    assert_eq!(row(&app, "cost").as_deref(), Some("$1.10"));
 
     app.status.hold_review_cost();
     app.review.queued = Some(crate::app::QueuedReview {
@@ -189,10 +195,13 @@ fn the_review_row_waits_for_its_spend_to_settle() {
     });
     app.status.session = spent(0.17);
     assert_eq!(review_row(&app).as_deref(), Some("$0.10"), "held while the guide is written");
+    // The total holds the review's share too, so its spend never climbs under no name
+    assert_eq!(row(&app, "cost").as_deref(), Some("$1.10"), "the total holds with it");
 
     app.review.queued.as_mut().expect("queued").state = crate::app::QueuedReviewState::Ready;
     app.status.session = spent(0.32);
     assert_eq!(review_row(&app).as_deref(), Some("$0.32"), "the whole figure once it lands");
+    assert_eq!(row(&app, "cost").as_deref(), Some("$1.32"));
 }
 
 /// Every telemetry value opens on the same column, and it clears the badge above it.

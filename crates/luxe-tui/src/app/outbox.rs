@@ -43,6 +43,8 @@ pub struct Outbox {
     pub clipboard_paste: bool,
     /// Text to put on the clipboard
     pub copy: Option<String>,
+    /// Whether to install the Nerd Font setup's Icons step asked for, off the render thread
+    pub(crate) font_install: bool,
 }
 
 impl Outbox {

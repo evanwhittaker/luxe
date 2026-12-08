@@ -242,11 +242,14 @@ impl StatusModel {
         self.review_held = self.session.source(luxe_core::usage::UsageSource::Review).copied();
     }
 
-    /// Reset the running session total (a new or loaded session starts its own tally).
-    pub fn reset_session_cost(&mut self) {
+    /// Reset the running session total and the window's fill: a new or loaded session starts its
+    /// own. The engine sends the new fill right after, but not for a model whose window is unknown,
+    /// and the last session's figure is wrong for this one either way.
+    pub fn reset_session_figures(&mut self) {
         self.session = luxe_core::usage::SessionUsage::default();
         self.review_held = None;
         self.cost_usd = None;
+        self.context_pct = 0.0;
     }
 
     /// How much of the active subscription's allowance is spent, when the provider says.
@@ -295,6 +298,24 @@ impl StatusModel {
     /// are covered by a plan, and showing `$4.20` next to them would claim money that never moved.
     pub fn session_cost_label(&self) -> Option<String> {
         self.session.total.cost_label().or_else(|| self.session.total.plan_label())
+    }
+
+    /// The session's cost as the dock's SESSION block shows it beside the review's row. While the
+    /// review is spending, that row holds the figure it settled on, so the total holds the same
+    /// share: otherwise the review's spend shows up first as a climbing total under no name.
+    pub(crate) fn settled_cost_label(&self, review_spending: bool) -> Option<String> {
+        use luxe_core::usage::{UsageSource, UsageTotals};
+        if !review_spending {
+            return self.session_cost_label();
+        }
+        let mut totals = UsageTotals::default();
+        for entry in &self.session.by_source {
+            match entry.source {
+                UsageSource::Review => totals.merge(&self.review_held.unwrap_or_default()),
+                _ => totals.merge(&entry.totals),
+            }
+        }
+        totals.cost_label().or_else(|| totals.plan_label())
     }
 
     /// Note that a copy just happened, so the screen can say so — the clipboard cannot.

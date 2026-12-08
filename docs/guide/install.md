@@ -115,7 +115,24 @@ luxe draws its icons from a [Nerd Font](https://www.nerdfonts.com/) when your te
 Without one, it falls back to plain characters on its own, and every icon has a word beside it, so
 nothing becomes unreadable.
 
-The screenshots use **JetBrains Mono Nerd Font Mono**:
+The first run checks for you. Setup's **Icons** step draws a row of icons, including the OpenAI and
+Claude marks, and asks whether you can see them. If you can't, **Install a Nerd Font for me**
+downloads JetBrains Mono Nerd Font Mono from the latest Nerd Fonts release on GitHub. It copies the
+font into your own fonts folder, so it doesn't need admin rights:
+
+| System | Folder |
+| --- | --- |
+| Linux | `~/.local/share/fonts/luxe`, then `fc-cache` |
+| macOS | `~/Library/Fonts` |
+| Windows | `%LOCALAPPDATA%\Microsoft\Windows\Fonts`, registered for your account |
+
+Then it shows the setting that makes your terminal use the font. Restart the terminal and look
+again. On Linux, many terminals find the font without either step. `luxe init` asks again any time.
+
+The OpenAI, Claude and Copilot marks need Nerd Fonts 3.5 or later. A package manager's build can be
+older, so check the version if those three show as boxes.
+
+To install a font yourself, the screenshots use **JetBrains Mono Nerd Font Mono**:
 
 ```bash
 brew install --cask font-jetbrains-mono-nerd-font   # macOS

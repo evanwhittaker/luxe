@@ -21,6 +21,10 @@ pub fn route_mouse(app: &mut App, mouse: &MouseEvent) -> RouteAction {
 /// The only thing that reads it is the multi-click cadence — double-click selects a word, triple
 /// selects the line — and a test cannot pace the wall clock, so the instant is a parameter.
 pub fn route_mouse_at(app: &mut App, mouse: &MouseEvent, now: std::time::Instant) -> RouteAction {
+    // A screen selection is held in cells, so text the wheel moves would slide out from under it
+    if matches!(mouse.kind, MouseEventKind::ScrollUp | MouseEventKind::ScrollDown) {
+        app.pointer.screen = None;
+    }
     match mouse.kind {
         MouseEventKind::ScrollUp => wheel(app, mouse.column, mouse.row, true),
         MouseEventKind::ScrollDown => wheel(app, mouse.column, mouse.row, false),
@@ -125,6 +129,11 @@ pub(super) fn press(app: &mut App, col: u16, row: u16, now: std::time::Instant) 
 pub(super) fn right_press(app: &mut App, col: u16, row: u16) -> RouteAction {
     use crate::context_menu::ContextMenu;
     use crate::mouse::MouseTarget;
+    // A selection under the pointer is what the reader is pointing at, ahead of the row beneath it
+    if let Some(menu) = selection_menu(app, col, row) {
+        app.overlays.context_menu = Some(menu);
+        return RouteAction::None;
+    }
     let target = app.hit.borrow().at(col, row).cloned().or_else(|| file_line_at(app, col, row));
     app.overlays.context_menu = match target {
         Some(MouseTarget::DockFile(path)) => {
@@ -227,6 +236,25 @@ fn text_menu(app: &App, col: u16, row: u16) -> Option<crate::context_menu::Conte
         }
         _ => None,
     }
+}
+
+/// Copy and Clear, for a right-click on a selection held by a review pane, a GitHub dialog or the
+/// Changes pane's diff. The File view offers its own menu, which can also ask about the lines.
+fn selection_menu(app: &App, col: u16, row: u16) -> Option<crate::context_menu::ContextMenu> {
+    let surface = app.hit.borrow().text_at(col, row)?.surface;
+    let held = match surface {
+        TextSurface::Screen(area) => {
+            app.pointer.screen.is_some_and(|selection| selection.area == area)
+                && crate::screen_text::is_active(app)
+        }
+        TextSurface::Peek(_) => app
+            .changes
+            .as_ref()
+            .is_some_and(|view| view.view != crate::changes::PeekView::File && view.cells_picked()),
+        TextSurface::Conversation | TextSurface::Composer => false,
+    };
+    let copy = first_chord(app, luxe_core::keymap::UiAction::CopySelection, "");
+    held.then(|| crate::context_menu::ContextMenu::for_text_selection((col, row), &copy))
 }
 
 /// The File view line whose code is under `(col, row)`. Only a line's gutter is a click target, its
@@ -365,7 +393,8 @@ fn drag_scroll(app: &mut App, surface: crate::mouse::TextSurface, row: u16) {
         (TextSurface::Conversation, true) => app.scroll_state.line_up(),
         (TextSurface::Conversation, false) => app.scroll_state.line_down(),
         (TextSurface::Peek(_), up) => app.update(Msg::ScrollChanges { up, lines: 1 }),
-        (TextSurface::Composer, _) => {}
+        // A screen selection is held in the cells on screen, which a scroll would move text under
+        (TextSurface::Composer | TextSurface::Screen(_), _) => {}
     }
 }
 

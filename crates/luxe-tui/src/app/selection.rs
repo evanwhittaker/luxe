@@ -7,7 +7,8 @@
 //! costs. The composer keeps its selection as buffer offsets inside [`crate::editor`]; the
 //! transcript's lives on [`App`] in rendered-line coordinates and is served by the render pass,
 //! which is the only place that knows the laid-out text. The Changes pane holds its own in source
-//! rows ([`crate::changes::CellPick`]), because it has the source to cut a copy from.
+//! rows ([`crate::changes::CellPick`]), because it has the source to cut a copy from. The review
+//! and GitHub views select in the cells they drew ([`crate::screen_text`]).
 
 use super::{App, ConversationSelection};
 use crate::mouse::{TextHit, TextSurface};
@@ -46,6 +47,7 @@ pub(super) fn begin(app: &mut App, hit: TextHit, span: SelectionSpan) {
             view.focus_on_row(hit.point.line);
             app.files.focused = false;
         }
+        TextSurface::Screen(area) => crate::screen_text::begin(app, area, hit.point, span),
     }
 }
 
@@ -72,6 +74,7 @@ pub(super) fn extend(app: &mut App, hit: TextHit) {
                 view.extend_cells(hit.point);
             }
         }
+        TextSurface::Screen(area) => crate::screen_text::extend(app, area, hit.point),
     }
 }
 
@@ -81,6 +84,8 @@ pub(super) fn copy(app: &mut App) {
         copy_composer(app);
     } else if covers_cells(app) {
         copy_conversation(app);
+    } else if let Some(text) = crate::screen_text::selected_text(app) {
+        app.record_copy(text);
     } else if let Some(text) = app.changes.as_ref().and_then(|view| view.cells_text()) {
         if !text.is_empty() {
             app.record_copy(text);
@@ -91,6 +96,7 @@ pub(super) fn copy(app: &mut App) {
 /// Drops every selection (Esc, or a press that starts a fresh one).
 pub(super) fn clear(app: &mut App) {
     app.pointer.selection = None;
+    app.pointer.screen = None;
     app.pointer.expand_word = false;
     app.editor.clear_selection();
     if let Some(view) = app.changes.as_mut() {
@@ -102,6 +108,7 @@ pub(super) fn clear(app: &mut App) {
 pub(super) fn is_active(app: &App) -> bool {
     app.editor.selection().is_some()
         || covers_cells(app)
+        || crate::screen_text::is_active(app)
         || app.changes.as_ref().is_some_and(crate::changes::ChangesView::cells_picked)
 }
 
@@ -130,6 +137,23 @@ pub(super) fn key_took(app: &mut App, key: &crossterm::event::KeyEvent) -> bool 
         }
         _ => peek_step_took(app, key),
     }
+}
+
+/// Whether a selection in a review pane or GitHub dialog took `key`, ahead of the surface it sits
+/// on: the copy key copies it and Esc lets it go. Any other key drops it and carries on to that
+/// surface, since the text under a screen selection moves with whatever the key does there.
+pub(super) fn screen_key_took(app: &mut App, key: &crossterm::event::KeyEvent) -> bool {
+    if app.pointer.screen.is_none() {
+        return false;
+    }
+    let live = crate::screen_text::is_active(app);
+    let action = super::input::resolve_key_event(&app.keymap, *key);
+    if live && action == Some(luxe_core::keymap::UiAction::CopySelection) {
+        copy(app);
+        return true;
+    }
+    app.pointer.screen = None;
+    live && key.code == crossterm::event::KeyCode::Esc && key.modifiers.is_empty()
 }
 
 /// Whether Shift and an arrow, Home or End grew the Changes pane's character selection. The pane

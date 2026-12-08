@@ -511,3 +511,16 @@ fn the_process_tier_selects_the_vocabulary() {
     set_tier(GlyphTier::Nerd);
     assert_eq!(Icon::ToolBash.glyph(), Icon::ToolBash.at(GlyphTier::Nerd));
 }
+
+/// `brand_icons` decides the brand marks without asking fontconfig, and only with the nerd icons.
+/// Breaks if the setting is ignored (macOS never draws them), or turns them on in a plain tier.
+#[test]
+fn the_brand_icons_setting_overrides_detection_within_the_nerd_tier() {
+    resolve_vocabulary(luxe_core::config::GlyphStyle::Nerd, Some(true));
+    assert!(brands(), "seen drawn, so drawn");
+    resolve_vocabulary(luxe_core::config::GlyphStyle::Nerd, Some(false));
+    assert!(!brands(), "turned off");
+    resolve_vocabulary(luxe_core::config::GlyphStyle::Unicode, Some(true));
+    assert!(!brands(), "no nerd icons, no brand marks");
+    set_tier(GlyphTier::Unicode);
+}

@@ -193,6 +193,15 @@ which brings its own. On macOS and Windows without fontconfig, it picks `unicode
 have a Nerd Font. If icons sit flush against the word beside them, you have the wide build of your Nerd
 Font: switch to its `Mono` build (see [Fonts](install.md#fonts)), or set `nerd_wide`.
 
+The OpenAI, Claude and Copilot marks are newer than the rest: only Nerd Fonts 3.5 and later have
+them. `brand_icons` says whether to draw them. Left unset, luxe asks fontconfig, and without it
+each provider wears a plainer icon. Setup's Icons step sets `"glyphs": "nerd"` and
+`"brand_icons": true` when you tell it you can see them.
+
+```json title="~/.config/luxe/config.json"
+{ "glyphs": "nerd", "brand_icons": true }
+```
+
 Fonts that draw every character luxe uses, measured against the font files:
 
 | Font | Missing | Width |

@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addedUsage, cellsAcross, createStatus, nextModeFrame } from "../app/status.js";
+import { addedUsage, cellsAcross, createStatus, nextClock, nextModeFrame, NO_TURN, turnElapsed } from "../app/status.js";
 
 const frame = (kind, content) => ({ kind, content });
 const model = { provider: "github-copilot", model: "claude-haiku-4.5", display_name: "Claude Haiku 4.5 (latest)" };
@@ -41,7 +41,7 @@ test("the turn's tokens sum its calls and start over with the next turn", () => 
   status.apply(frame("turn_usage", call));
   status.apply(frame("turn_usage", { ...call, cache_read_tokens: 0 }));
   assert.deepEqual(status.facts.value.turn, { prompt: 200, completion: 40, cache_read: 80 });
-  assert.ok(status.started.value > 0);
+  assert.ok(status.clock.value.started > 0);
   status.apply(frame("turn_started", null));
   assert.equal(status.facts.value.turn, undefined);
 });
@@ -63,4 +63,42 @@ test("the line counts whole cells only", () => {
 test("a tap on the mode switches to the other one", () => {
   assert.deepEqual(nextModeFrame("build"), { kind: "set_mode", content: "plan" });
   assert.deepEqual(nextModeFrame("plan"), { kind: "set_mode", content: "build" });
+});
+
+/** Folds `frames`, each `[kind, content, at]`, into a clock. */
+const clockAfter = (frames) => frames.reduce((clock, [kind, content, at]) => nextClock(clock, kind, content, T + at), NO_TURN);
+/** A wall-clock time to count from, since a page's clock never reads 0. */
+const T = 1_700_000_000_000;
+
+// The break this catches: a page that joins mid-turn counting from the join, so a phone shows 30s
+// for a turn the desktop shows at 2m 30s
+test("a page that joins mid-turn counts from the turn's start", () => {
+  const clock = clockAfter([["turn_started", null, 0], ["turn_running", { elapsed_ms: 120_000 }, 0]]);
+  assert.equal(turnElapsed(clock, T + 30_000), 150_000);
+});
+
+// The break this catches: time spent waiting on an answer counted as the turn's, which the TUI's
+// timer leaves out, or a wait ended while another prompt still waits
+test("waiting on a person isn't the turn's time", () => {
+  const clock = clockAfter([
+    ["turn_started", null, 0],
+    ["permission_requested", { id: "a" }, 10_000],
+    ["question_asked", { id: "b" }, 15_000],
+    ["prompt_closed", { id: "a" }, 20_000],
+  ]);
+  assert.equal(turnElapsed(clock, T + 30_000), 10_000, "still waiting on b");
+  const answered = nextClock(clock, "prompt_closed", { id: "b" }, T + 40_000);
+  assert.equal(turnElapsed(answered, T + 60_000), 30_000);
+});
+
+// The break this catches: a joiner whose catch-up holds an open prompt counting that wait, or the
+// clock outliving its turn so the next starts from the old one
+test("a prompt open at the join holds the clock, and the turn's end clears it", () => {
+  const clock = clockAfter([
+    ["turn_started", null, 0],
+    ["turn_running", { elapsed_ms: 50_000 }, 0],
+    ["permission_requested", { id: "a" }, 0],
+  ]);
+  assert.equal(turnElapsed(clock, T + 20_000), 50_000);
+  assert.equal(turnElapsed(nextClock(clock, "turn_ended", { reason: "end_turn" }, T + 30_000), T + 30_000), null);
 });

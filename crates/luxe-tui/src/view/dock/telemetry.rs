@@ -284,7 +284,7 @@ pub(super) fn session_telemetry(app: &App, row: usize, column: usize) -> Vec<Lin
     let status = &app.status;
     let mut lines: Vec<Line<'static>> = Vec::new();
     let totals = &status.session.total;
-    let cost = status.session_cost_label();
+    let cost = status.settled_cost_label(review_spending(app));
     let has_tokens = totals.prompt_tokens > 0 || totals.completion_tokens > 0;
     let joined = guests_row(app, row, column);
     if !(status.context_window > 0 || has_tokens || cost.is_some() || joined.is_some()) {

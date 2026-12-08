@@ -342,6 +342,14 @@ pub fn render(
     let first = first_shown_line(detail, cursor_line, lines.len(), rows);
     let shown: Vec<Line> = lines.iter().skip(first).take(rows).cloned().collect();
     f.render_widget(Paragraph::new(shown), body_area);
+    // Not under the merge confirmation or a reply being written, which are drawn over this
+    if detail.merging.is_none() && detail.composing.is_none() {
+        let head = Rect { height: tab_row.min(head_rows), ..area };
+        let body = Rect { width: u16::try_from(body_width).unwrap_or(0), ..body_area };
+        let mut hit = hit.borrow_mut();
+        hit.mark_screen(head, crate::mouse::ScreenArea::GithubDetailHead);
+        hit.mark_screen(body, crate::mouse::ScreenArea::GithubDetail);
+    }
     hit.borrow_mut().push_scroll(body_area, crate::mouse::ScrollRegionId::GithubDetail);
     if lines.len() > rows {
         crate::widgets::scrollbar(f, body_area, first, lines.len(), rows, styles);

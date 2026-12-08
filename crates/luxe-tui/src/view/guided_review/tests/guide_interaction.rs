@@ -132,13 +132,12 @@ fn clicking_a_guide_chapter_opens_it() {
             _ => None,
         })
         .expect("the guide publishes its chapter rows as click targets");
-    let click = MouseEvent {
-        kind: MouseEventKind::Down(MouseButton::Left),
-        column: rect.x + 1,
-        row: rect.y,
-        modifiers: KeyModifiers::NONE,
-    };
-    let routed = route_mouse(&mut app, &click);
+    // The row is selectable text, so the click acts on the release
+    let at =
+        |kind| MouseEvent { kind, column: rect.x + 1, row: rect.y, modifiers: KeyModifiers::NONE };
+    let press = route_mouse(&mut app, &at(MouseEventKind::Down(MouseButton::Left)));
+    assert!(matches!(press, RouteAction::None), "the press waits: {press:?}");
+    let routed = route_mouse(&mut app, &at(MouseEventKind::Up(MouseButton::Left)));
     assert!(
         matches!(&routed, RouteAction::Msg(message)
             if matches!(&**message, Msg::GuidedReviewOpenChapter(id) if *id == chapter_id)),

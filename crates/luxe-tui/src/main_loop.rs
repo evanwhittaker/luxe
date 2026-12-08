@@ -291,7 +291,7 @@ async fn setup_app(
     let keymap = KeyMap::defaults().with_overrides(load_keybindings(&repo_root));
     // Resolve the icon vocabulary before the first frame: it is a property of the terminal and the
     // config, and every surface reads it while drawing.
-    crate::glyphs::resolve_vocabulary(config.glyphs());
+    crate::glyphs::resolve_vocabulary(config.glyphs(), config.brand_icons);
 
     let mut app = App::new(engine_tx, keymap, config);
     // What the palette and `/` ran last time leads their menus this time

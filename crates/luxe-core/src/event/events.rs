@@ -94,6 +94,8 @@ pub enum Event {
     /// user's message included, and always followed by `TurnEnded`, so a client that didn't start
     /// the turn needn't guess from its first sign.
     TurnStarted,
+    /// A joiner's catch-up after `TurnStarted`: how long the turn has run, less waits on a person.
+    TurnRunning { elapsed_ms: u64 },
     /// The in-flight turn ended.
     TurnEnded { reason: StopReason },
     /// The models this client can switch to, configured ones first, each with the thinking levels
@@ -597,10 +599,8 @@ pub enum Event {
         #[serde(default)]
         github_writes: bool,
     },
-    /// An inbound frame was refused and had no effect.
-    ///
-    /// Recoverable by construction, unlike [`Event::Error`] — one malformed line costs a client
-    /// that line, not its session.
+    /// An inbound frame was refused and had no effect. Recoverable by construction, unlike
+    /// [`Event::Error`]: one malformed line costs a client that line, not its session.
     ActionRejected {
         /// The refused `kind`, or absent when the line never parsed far enough to have one.
         #[serde(default, skip_serializing_if = "Option::is_none")]

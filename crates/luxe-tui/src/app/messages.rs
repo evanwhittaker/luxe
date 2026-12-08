@@ -281,16 +281,9 @@ fn reduce_inner(app: &mut App, msg: Msg) {
         Msg::GuidedReviewEditPullRequestExternally => pull_request_opening::edit_externally(app),
         Msg::GuidedReviewScrollPullRequest(rows) => pull_request_opening::scroll(app, rows),
         Msg::FilesListed(files) => files::listed(app, files),
+        Msg::FontInstalled(outcome) => app.font_installed(outcome),
         Msg::SessionsListed { request, catalog } => app.fill_session_picker(request, catalog),
-        Msg::MentionsListed { kind, answer } => {
-            if let Some(mention) = app.overlays.mention.as_mut() {
-                mention.set_source(&kind, answer.clone());
-            }
-            // Kept for the session like GitHub's rows; a failure is not, so the next look asks
-            if let Ok(rows) = answer {
-                app.mention_listings.insert(kind, rows);
-            }
-        }
+        Msg::MentionsListed { kind, answer } => mentions_listed(app, kind, answer),
         Msg::TextEdited { target, text } => match target {
             crate::launcher::EditTarget::PullRequestBody => pull_request_opening::edited(app, text),
             crate::launcher::EditTarget::GithubDraft => {
@@ -476,5 +469,20 @@ fn drag_scrollbar(app: &mut App, region: crate::mouse::ScrollRegionId, row: u16,
         | ScrollRegionId::ContextFiles
         | ScrollRegionId::GithubList
         | ScrollRegionId::GithubDetail => {}
+    }
+}
+
+/// A mention source answered: the open picker shows it, and its rows are kept for the session like
+/// GitHub's. A failure is not kept, so the next look asks again.
+fn mentions_listed(
+    app: &mut App,
+    kind: String,
+    answer: Result<Vec<luxe_core::mention_source::MentionRow>, String>,
+) {
+    if let Some(mention) = app.overlays.mention.as_mut() {
+        mention.set_source(&kind, answer.clone());
+    }
+    if let Ok(rows) = answer {
+        app.mention_listings.insert(kind, rows);
     }
 }

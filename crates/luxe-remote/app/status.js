@@ -13,23 +13,71 @@ import { useRendered } from "./render.js";
 
 /** @import { Signal } from "@preact/signals" */
 /** @import { Frame } from "./connection.js" */
-/** @typedef {{ facts: Signal<Record<string, any>>, mode: Signal<string>, started: Signal<number> }} State */
+/**
+ * The running turn's clock, by this page's time: when it started (0 when no turn is known), the
+ * waits on a person already over, and when the open one began. Time waiting on an answer isn't the
+ * turn's, as in the TUI's timer.
+ * @typedef {{ started: number, waited: number, since: number, prompts: string[] }} TurnClock
+ */
+/** @typedef {{ facts: Signal<Record<string, any>>, mode: Signal<string>, clock: Signal<TurnClock> }} State */
+
+/** @type {TurnClock} */
+export const NO_TURN = Object.freeze({ started: 0, waited: 0, since: 0, prompts: [] });
 
 /**
- * Nothing reported yet, and the function that folds frames into what is. `started` is when the
- * latest turn began here, by this page's clock: frames carry no time, so a turn caught partway
- * through counts from when the page saw it start.
+ * Nothing reported yet, and the function that folds frames into what is. A page that joins
+ * mid-turn hears `turn_running` with how long the turn has run, and counts from the turn's start
+ * rather than from the join.
  */
 export function createStatus() {
   /** @type {State} */
-  const state = { facts: signal({}), mode: signal(""), started: signal(0) };
+  const state = { facts: signal({}), mode: signal(""), clock: signal(NO_TURN) };
   /** @param {Frame} frame */
   const fold = (frame) => batch(() => apply(state, frame));
-  return { facts: state.facts, mode: state.mode, started: state.started, apply: fold };
+  return { facts: state.facts, mode: state.mode, clock: state.clock, apply: fold };
+}
+
+/**
+ * How long the turn on `clock` has run at `now`, waits left out; `null` with no turn known.
+ * @param {TurnClock} clock @param {number} now
+ */
+export function turnElapsed(clock, now) {
+  if (!clock.started) return null;
+  const open = clock.since ? now - clock.since : 0;
+  return Math.max(0, now - clock.started - clock.waited - open);
+}
+
+/**
+ * `clock` once the frame `kind` is folded in at `now`.
+ * @param {TurnClock} clock @param {string} kind @param {any} content @param {number} now
+ * @returns {TurnClock}
+ */
+export function nextClock(clock, kind, content, now) {
+  switch (kind) {
+    case "turn_started": return { ...NO_TURN, started: now };
+    // the host's figure already leaves out the waits so far
+    case "turn_running": return { ...clock, started: now - content.elapsed_ms, waited: 0, since: clock.prompts.length ? now : 0 };
+    case "turn_ended": case "session_loaded": return NO_TURN;
+    case "permission_requested": case "question_asked":
+      if (!clock.started) return clock;
+      return { ...clock, prompts: [...clock.prompts, content.id], since: clock.since || now };
+    case "prompt_closed": return closedPrompt(clock, content.id, now);
+  }
+  return clock;
+}
+
+/** The wait ends when the last prompt open on it does. @param {TurnClock} clock @param {string} id @param {number} now */
+function closedPrompt(clock, id, now) {
+  if (!clock.prompts.includes(id)) return clock;
+  const prompts = clock.prompts.filter((open) => open !== id);
+  if (prompts.length) return { ...clock, prompts };
+  return { ...clock, prompts, since: 0, waited: clock.waited + (now - clock.since) };
 }
 
 /** @param {State} state @param {Frame} frame */
 function apply(state, { kind, content }) {
+  const clock = nextClock(state.clock.value, kind, content, Date.now());
+  if (clock !== state.clock.value) state.clock.value = clock;
   switch (kind) {
     case "state_changed":
       state.mode.value = content.mode ?? "";
@@ -38,9 +86,7 @@ function apply(state, { kind, content }) {
     case "plan_usage": return update(state, { plan: content });
     // the total is all the line shows; the breakdown would only make every request longer
     case "session_usage": return update(state, { session: { total: content.total } });
-    case "turn_started":
-      state.started.value = Date.now();
-      return update(state, { turn: undefined });
+    case "turn_started": return update(state, { turn: undefined });
     case "turn_usage": return update(state, { turn: addedUsage(state.facts.value.turn, content) });
   }
 }

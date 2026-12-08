@@ -42,6 +42,8 @@ pub(in crate::view::guided_review) fn render_pull_request_description(
     frame.render_widget(Clear, popup);
     crate::widgets::render_footed(frame, block, popup, HINT, count.as_deref(), &app.theme_styles);
     frame.render_widget(Paragraph::new(lines).scroll((scroll, 0)), body);
+    let area = crate::mouse::ScreenArea::PullRequestDescription;
+    crate::screen_text::publish(frame.buffer_mut(), app, body, area);
 }
 
 /// The footer's keys.

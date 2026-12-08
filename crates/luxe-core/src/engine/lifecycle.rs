@@ -253,9 +253,10 @@ impl Engine {
             event_tx.send(Event::SessionLoaded { session_id: session_id.clone(), messages }).await;
         let _ = event_tx.send(Event::SessionUsage(self.usage_snapshot())).await;
         // Seed context-window fullness from the loaded transcript (estimated). A live turn's
-        // provider usage overwrites this with an exact count.
+        // provider usage overwrites this with an exact count. An empty session reports its zero
+        // too, or the front-end keeps showing the fill of the session it just left.
         let window = self.effective_model().await.context_window;
-        if used_tokens > 0 && window > 0 {
+        if window > 0 {
             let used = used_tokens.min(window as u64) as u32;
             let _ = event_tx
                 .send(Event::ContextUsage { used_tokens: used, context_window: window })

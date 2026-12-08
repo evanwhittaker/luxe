@@ -2,9 +2,10 @@
   <rect width="1100" height="748" fill="#12100e"/>
   <g shape-rendering="crispEdges">
     <rect x="40" y="220" width="90" height="22" fill="#ddc084"/>
-    <rect x="190" y="220" width="120" height="22" fill="#2f2d2a"/>
-    <rect x="370" y="220" width="90" height="22" fill="#2f2d2a"/>
+    <rect x="190" y="220" width="90" height="22" fill="#2f2d2a"/>
+    <rect x="340" y="220" width="120" height="22" fill="#2f2d2a"/>
     <rect x="520" y="220" width="90" height="22" fill="#2f2d2a"/>
+    <rect x="670" y="220" width="90" height="22" fill="#2f2d2a"/>
     <rect x="40" y="264" width="310" height="22" fill="#2e2b27"/>
     <rect x="400" y="264" width="670" height="22" fill="#201e1a"/>
     <rect x="400" y="352" width="670" height="22" fill="#242e25"/>
@@ -233,15 +234,19 @@
     <path fill="none" stroke="#2e2b27" stroke-width="1.25" d="M155.00 231.00L160.00 231.00M155.00 231.00L150.00 231.00"/>
     <path fill="none" stroke="#2e2b27" stroke-width="1.25" d="M165.00 231.00L170.00 231.00M165.00 231.00L160.00 231.00"/>
     <path fill="#2f2d2a" d="M185.00 220.00h5.00v22.00h-5.00z"/>
-    <path fill="#2f2d2a" d="M310.00 220.00h5.00v22.00h-5.00z"/>
-    <path fill="none" stroke="#2e2b27" stroke-width="1.25" d="M335.00 231.00L340.00 231.00M335.00 231.00L330.00 231.00"/>
-    <path fill="none" stroke="#2e2b27" stroke-width="1.25" d="M345.00 231.00L350.00 231.00M345.00 231.00L340.00 231.00"/>
-    <path fill="#2f2d2a" d="M365.00 220.00h5.00v22.00h-5.00z"/>
+    <path fill="#2f2d2a" d="M280.00 220.00h5.00v22.00h-5.00z"/>
+    <path fill="none" stroke="#2e2b27" stroke-width="1.25" d="M305.00 231.00L310.00 231.00M305.00 231.00L300.00 231.00"/>
+    <path fill="none" stroke="#2e2b27" stroke-width="1.25" d="M315.00 231.00L320.00 231.00M315.00 231.00L310.00 231.00"/>
+    <path fill="#2f2d2a" d="M335.00 220.00h5.00v22.00h-5.00z"/>
     <path fill="#2f2d2a" d="M460.00 220.00h5.00v22.00h-5.00z"/>
     <path fill="none" stroke="#2e2b27" stroke-width="1.25" d="M485.00 231.00L490.00 231.00M485.00 231.00L480.00 231.00"/>
     <path fill="none" stroke="#2e2b27" stroke-width="1.25" d="M495.00 231.00L500.00 231.00M495.00 231.00L490.00 231.00"/>
     <path fill="#2f2d2a" d="M515.00 220.00h5.00v22.00h-5.00z"/>
     <path fill="#2f2d2a" d="M610.00 220.00h5.00v22.00h-5.00z"/>
+    <path fill="none" stroke="#2e2b27" stroke-width="1.25" d="M635.00 231.00L640.00 231.00M635.00 231.00L630.00 231.00"/>
+    <path fill="none" stroke="#2e2b27" stroke-width="1.25" d="M645.00 231.00L650.00 231.00M645.00 231.00L640.00 231.00"/>
+    <path fill="#2f2d2a" d="M665.00 220.00h5.00v22.00h-5.00z"/>
+    <path fill="#2f2d2a" d="M760.00 220.00h5.00v22.00h-5.00z"/>
     <path fill="none" stroke="#ddc084" stroke-width="1.25" d="M1085.00 231.00L1085.00 220.00M1085.00 231.00L1085.00 242.00"/>
     <path fill="none" stroke="#ddc084" stroke-width="1.25" d="M15.00 253.00L15.00 242.00M15.00 253.00L15.00 264.00"/>
     <path fill="none" stroke="#ddc084" stroke-width="1.25" d="M1085.00 253.00L1085.00 242.00M1085.00 253.00L1085.00 264.00"/>
@@ -534,7 +539,7 @@
   <text x="0" y="171.0" textLength="1100" lengthAdjust="spacingAndGlyphs" xml:space="preserve"><tspan>                                                                                                              </tspan></text>
   <text x="0" y="193.0" textLength="1100" lengthAdjust="spacingAndGlyphs" xml:space="preserve"><tspan>                                                                                                              </tspan></text>
   <text x="0" y="215.0" textLength="1100" lengthAdjust="spacingAndGlyphs" xml:space="preserve"><tspan> </tspan><tspan fill="#ddc084">  󰒓 </tspan><tspan fill="#e4dfd6" font-weight="700">Welcome to luxe</tspan><tspan>                                                                                         </tspan><tspan> </tspan></text>
-  <text x="0" y="237.0" textLength="1100" lengthAdjust="spacingAndGlyphs" xml:space="preserve"><tspan> </tspan><tspan> </tspan><tspan> </tspan><tspan> </tspan><tspan> </tspan><tspan fill="#12100e" font-weight="700">1 Theme</tspan><tspan> </tspan><tspan> </tspan><tspan>    </tspan><tspan> </tspan><tspan> </tspan><tspan fill="#97938c">2 Provider</tspan><tspan> </tspan><tspan> </tspan><tspan>    </tspan><tspan> </tspan><tspan> </tspan><tspan fill="#97938c">3 Tools</tspan><tspan> </tspan><tspan> </tspan><tspan>    </tspan><tspan> </tspan><tspan> </tspan><tspan fill="#97938c">4 Start</tspan><tspan> </tspan><tspan> </tspan><tspan>                                              </tspan><tspan> </tspan><tspan> </tspan></text>
+  <text x="0" y="237.0" textLength="1100" lengthAdjust="spacingAndGlyphs" xml:space="preserve"><tspan> </tspan><tspan> </tspan><tspan> </tspan><tspan> </tspan><tspan> </tspan><tspan fill="#12100e" font-weight="700">1 Theme</tspan><tspan> </tspan><tspan> </tspan><tspan>    </tspan><tspan> </tspan><tspan> </tspan><tspan fill="#97938c">2 Icons</tspan><tspan> </tspan><tspan> </tspan><tspan>    </tspan><tspan> </tspan><tspan> </tspan><tspan fill="#97938c">3 Provider</tspan><tspan> </tspan><tspan> </tspan><tspan>    </tspan><tspan> </tspan><tspan> </tspan><tspan fill="#97938c">4 Tools</tspan><tspan> </tspan><tspan> </tspan><tspan>    </tspan><tspan> </tspan><tspan> </tspan><tspan fill="#97938c">5 Start</tspan><tspan> </tspan><tspan> </tspan><tspan>                               </tspan><tspan> </tspan><tspan> </tspan></text>
   <text x="0" y="259.0" textLength="1100" lengthAdjust="spacingAndGlyphs" xml:space="preserve"><tspan> </tspan><tspan> </tspan><tspan>                                                                                                          </tspan><tspan> </tspan><tspan> </tspan></text>
   <text x="0" y="281.0" textLength="1100" lengthAdjust="spacingAndGlyphs" xml:space="preserve"><tspan> </tspan><tspan> </tspan><tspan> </tspan><tspan> </tspan><tspan> </tspan><tspan fill="#ddc084" font-weight="700">❯ </tspan><tspan fill="#e4dfd6" font-weight="700">luxe</tspan><tspan>                        </tspan><tspan> </tspan><tspan> </tspan><tspan>   </tspan><tspan>  </tspan><tspan fill="#e4dfd6">Rename the dock's headings to match the rail</tspan><tspan>                      </tspan><tspan> </tspan><tspan> </tspan></text>
   <text x="0" y="303.0" textLength="1100" lengthAdjust="spacingAndGlyphs" xml:space="preserve"><tspan> </tspan><tspan> </tspan><tspan>   </tspan><tspan>  </tspan><tspan fill="#e4dfd6">nord</tspan><tspan>                         </tspan><tspan> </tspan><tspan>                                                                       </tspan><tspan> </tspan><tspan> </tspan></text>

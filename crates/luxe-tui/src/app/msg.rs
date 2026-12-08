@@ -100,6 +100,8 @@ pub enum Msg {
     },
     /// The project's files, read again for the `@` picker; `None` when the read failed.
     FilesListed(Option<Vec<String>>),
+    /// The Nerd Font setup asked for is installed, or why it isn't, as a sentence.
+    FontInstalled(Result<luxe_core::font_setup::InstalledFont, String>),
     /// The project's sessions, read for the session picker `/sessions` opened.
     SessionsListed {
         /// Which read this answers, so a picker opened since takes only its own

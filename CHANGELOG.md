@@ -9,6 +9,41 @@ The version on `main` is always the next release. The first change to what ships
 `Cargo.toml`, `Cargo.lock`) after a release bumps it one step and opens its section here, and later
 changes add to that section until it ships; `scripts/version-check.py` holds them to it.
 
+## [0.1.12]
+
+### Added
+
+- Setup asks about icons. A sample shows the icons luxe draws and the OpenAI and Claude marks, and
+  you say whether you see them all, want luxe to install a Nerd Font that has them, or want plain
+  shapes. The install downloads JetBrainsMono Nerd Font Mono from the latest Nerd Fonts release
+  into your own fonts folder, then names the setting for your terminal. `luxe init` asks too.
+- `brand_icons` says whether your font has the OpenAI and Claude marks, for when luxe can't tell,
+  as on macOS and Windows. Setup sets it when you say you can see them.
+- Drag to select text and right-click to copy it in the Guided Review diff, the peek, the guide,
+  the GitHub detail and post screens, and the prompt, as in the conversation.
+- `luxe --rpc` sends `turn_running` with how long the turn has run, right after `turn_started`,
+  when a client joins mid-turn.
+
+### Changed
+
+- What Guided Review and the guide (`ctrl+g`) spend counts as review cost on the dock, apart from
+  the conversation's.
+- `openai-codex` offers the models a ChatGPT plan runs in Codex now: GPT-6.2 Sol and Astra, GPT-6.1
+  Terra and Sol, GPT-6 Astra, Sol and Luna. GPT-5.6, 5.5, 5.4 and 5.3 Codex Spark are retired there.
+- The model list luxe knows offline is current again: 329 providers and 10,033 models.
+
+### Fixed
+
+- The **Comment**, **Approve** and **Request changes** tabs in **Post to GitHub** take a click.
+- The dock's context figure starts over in a new session, after you've opened an old one.
+- The remote app's turn timer shows how long the turn has run, not how long the page has been open,
+  and pauses while a question waits on you, as the interface's does.
+
+### Security
+
+- `serde_json` 1.0.157, for RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659, and `url`
+  2.5.9, for RUSTSEC-2026-0592.
+
 ## [0.1.11]
 
 ### Added

@@ -110,6 +110,8 @@ pub enum ConfigOutcome {
     FinishSetup(SetupChoices),
     /// Setup was skipped: write a file that chooses nothing, so it is not asked again.
     SkipSetup,
+    /// Setup's Icons step asked for a Nerd Font, installed off the frame.
+    InstallFont,
     /// Leave the surface.
     Close,
     /// Key consumed; the surface stays as it is.
@@ -183,6 +185,11 @@ impl ConfigurationState {
     /// The setup flow, when it is showing.
     pub fn setup(&self) -> Option<&SetupState> {
         self.setup.as_ref().filter(|_| self.stage == Stage::Setup)
+    }
+
+    /// The setup flow, to hand it what finished off the frame.
+    pub(crate) fn setup_mut(&mut self) -> Option<&mut SetupState> {
+        self.setup.as_mut().filter(|_| self.stage == Stage::Setup)
     }
 
     /// What can answer a turn right now, as `OpenAI (API key)`.
