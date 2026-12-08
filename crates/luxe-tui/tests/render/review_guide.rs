@@ -2,11 +2,20 @@
 
 use super::*;
 
+/// Presses and releases at `(column, row)`, and returns what the release does. The guide's rows
+/// are selectable text, so a click on one acts when the button comes up without a drag.
+fn click_action(app: &mut App, column: u16, row: u16) -> RouteAction {
+    use crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
+    let at = |kind| MouseEvent { kind, column, row, modifiers: KeyModifiers::NONE };
+    let press = route_mouse(app, &at(MouseEventKind::Down(MouseButton::Left)));
+    apply(app, press);
+    route_mouse(app, &at(MouseEventKind::Up(MouseButton::Left)))
+}
+
 /// Guide file-row clicks (plan B6): after a render publishes each file row's wrapped-Y region,
 /// clicking a guide file row selects that file.
 #[test]
 fn clicking_a_guide_file_row_selects_that_file() {
-    use crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
     let (width, height) = (140, 40);
     let backend = test_backend(width, height);
     let mut app = seeded_app("nord", FixtureScenario::GuidedReviewReady).unwrap();
@@ -19,13 +28,8 @@ fn clicking_a_guide_file_row_selects_that_file() {
     let row = (0..height)
         .find(|&y| row_text(&buffer, y, 40).contains("src/notification.rs"))
         .expect("the guide file row renders");
-    let click = MouseEvent {
-        kind: MouseEventKind::Down(MouseButton::Left),
-        column: 10, // inside the guide rail
-        row,
-        modifiers: KeyModifiers::NONE,
-    };
-    match route_mouse(&mut app, &click) {
+    // inside the guide rail
+    match click_action(&mut app, 10, row) {
         RouteAction::Msg(message) => assert!(
             matches!(*message, Msg::GuidedReviewSelectFile(ref id) if id == &expected),
             "clicking the file row selects that file"
@@ -37,7 +41,6 @@ fn clicking_a_guide_file_row_selects_that_file() {
 /// Clicking a chapter row in the guide points the review at that chapter.
 #[test]
 fn clicking_a_guide_chapter_row_opens_it() {
-    use crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
     let (width, height) = (160, 44);
     let backend = test_backend(width, height);
     let mut app = seeded_app("nord", FixtureScenario::GuidedReviewDemo).unwrap();
@@ -53,13 +56,7 @@ fn clicking_a_guide_chapter_row_opens_it() {
             _ => None,
         })
         .expect("the guide publishes its chapter rows");
-    let click = MouseEvent {
-        kind: MouseEventKind::Down(MouseButton::Left),
-        column: rect.x + 1,
-        row: rect.y,
-        modifiers: KeyModifiers::NONE,
-    };
-    match route_mouse(&mut app, &click) {
+    match click_action(&mut app, rect.x + 1, rect.y) {
         RouteAction::Msg(message) => match *message {
             Msg::GuidedReviewOpenChapter(id) => assert_eq!(id, chapter_id),
             other => panic!("expected the chapter under the pointer, got {other:?}"),
@@ -71,7 +68,6 @@ fn clicking_a_guide_chapter_row_opens_it() {
 /// Clicking a guide file row opens exactly that file.
 #[test]
 fn clicking_a_guide_file_row_reads_what_it_points_at() {
-    use crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
     let (width, height) = (140, 40);
     let backend = test_backend(width, height);
     let mut app = seeded_app("nord", FixtureScenario::GuidedReviewReady).unwrap();
@@ -86,13 +82,7 @@ fn clicking_a_guide_file_row_reads_what_it_points_at() {
             text.contains("M src/notification.rs")
         })
         .expect("the file row renders under its chapter");
-    let click = MouseEvent {
-        kind: MouseEventKind::Down(MouseButton::Left),
-        column: 10,
-        row,
-        modifiers: KeyModifiers::NONE,
-    };
-    match route_mouse(&mut app, &click) {
+    match click_action(&mut app, 10, row) {
         RouteAction::Msg(message) => {
             assert!(matches!(*message, Msg::GuidedReviewSelectFile(_)));
             app.update(*message);

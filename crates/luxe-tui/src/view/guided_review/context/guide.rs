@@ -107,6 +107,8 @@ pub(in crate::view::guided_review) fn render_guide_pane(
     if foot_height > 0 {
         frame.render_widget(Paragraph::new(foot).wrap(Wrap { trim: false }), zones[4]);
     }
+    let guide = crate::mouse::ScreenArea::ReviewGuide;
+    crate::view::guided_review::publish_pane(frame, app, (inner, 0), guide);
 }
 
 /// Rows a block of lines occupies once wrapped to `width`.

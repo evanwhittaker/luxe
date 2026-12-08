@@ -1,304 +1,304 @@
-Dashboard@140x44: frame=7c33a5ffc77fd793 hits=0da3ff559c6cfcd0
-Dashboard@100x30: frame=432a50d3b07b74b6 hits=439d7ed4fc755dd5
-Dashboard@64x20: frame=b576aaf0a88acb81 hits=e124e56b51ae06f0
-DashboardContextFiles@140x44: frame=80863f8a4d97a1fe hits=50faad90bc849c30
-DashboardContextFiles@100x30: frame=e2ca9ab83b56753b hits=697c79c208d3235c
-DashboardContextFiles@64x20: frame=b393559bd82297d0 hits=518b7f93e1068099
-DashboardTyping@140x44: frame=13dbacdfa71feb83 hits=b0114e029a4a5b20
-DashboardTyping@100x30: frame=7279cb0831ecf316 hits=c591d45ab8434e09
-DashboardTyping@64x20: frame=2549213a6f0ae50c hits=8c7ae9733df118f2
-DashboardMinimal@140x44: frame=dbe62daa4db76ca7 hits=7cc4f9454f141757
-DashboardMinimal@100x30: frame=9c1cbd95ff666faa hits=ae603ca719534409
-DashboardMinimal@64x20: frame=b241315ef38c67d1 hits=6b21cc134113c8cf
-Configuration@140x44: frame=73fbef3e76d36c7c hits=03493dafb9356d07
-Configuration@100x30: frame=644345f8e6340004 hits=04d865ae91d0aa35
-Configuration@64x20: frame=28ea511ad251f8c2 hits=77b9c8af75245265
-Setup@140x44: frame=9ee06904109e2e42 hits=4967dcab05ea9bae
-Setup@100x30: frame=66763485ecbb7edd hits=f82015c482806682
-Setup@64x20: frame=b57b7459a02ec4d2 hits=2805bc66d9d1fb97
-SetupTools@140x44: frame=62fcaf1fe8de1c29 hits=fe46e4a47674954c
-SetupTools@100x30: frame=405fbeeafe01e8d3 hits=3956f37fd5c677ba
-SetupTools@64x20: frame=85a5e02524e92762 hits=1671b40783b4805f
-Settings@140x44: frame=5f78900190d4ecec hits=1fbfce715d19422f
-Settings@100x30: frame=2de1827e6010565c hits=2f6854de9f605c01
-Settings@64x20: frame=f9c3f29745578e34 hits=f39d9d6dc36254de
-SettingsTools@140x44: frame=de743e6cbe012992 hits=6616bccda6cac2cb
-SettingsTools@100x30: frame=6f60de182b401a8b hits=a88a7c38aea25a39
-SettingsTools@64x20: frame=432c4e0f0d9bc1da hits=56896b2217e7b7f8
-ChatIdle@140x44: frame=4c30bc0bd9d7b4d1 hits=ba090cdf9185f03b
-ChatIdle@100x30: frame=cdd5a05dd5d94a85 hits=ab6447976a3a5979
-ChatIdle@64x20: frame=f2f0d5a96c604b79 hits=dfdeefc48254f754
-ChatThinking@140x44: frame=cc192e06717f137b hits=623cd90da47980f6
-ChatThinking@100x30: frame=2d7036e5bd149802 hits=7916e6fea4631eb0
-ChatThinking@64x20: frame=2c4a8a60e1d1007b hits=2954d33aac98b21e
-ChatStreaming@140x44: frame=dfd03113262ab398 hits=5003359eda2f8642
-ChatStreaming@100x30: frame=4d0085a718eb4f23 hits=8d8751056e9f860c
-ChatStreaming@64x20: frame=d4da0aa94e59a8f6 hits=35eed18e784f1d4f
-ChatTools@140x44: frame=ac45c9e7a396120c hits=f9ad2868c1725eb6
-ChatTools@100x30: frame=fee7405f32c22371 hits=67bfeff05c0d5fb4
-ChatTools@64x20: frame=f253bdee4965ab9e hits=ff4c3c981e4dc4f2
-ChatCardBodies@140x44: frame=e4bbe2c857f3b33f hits=b8b6f362353c9b78
-ChatCardBodies@100x30: frame=c6fa299e8d352f2f hits=9dcbe3b78cef0c6c
-ChatCardBodies@64x20: frame=9a17f8aea8c01d79 hits=4f1c828ce09d1520
-ChatWideProse@140x44: frame=dd2f7790d94948c6 hits=0646f44ead1be162
-ChatWideProse@100x30: frame=9d4a9d9e0c9a5973 hits=3ed3f6a36fc4b70e
-ChatWideProse@64x20: frame=0697d1ee167c4505 hits=459fd9056903f1b1
-ChatToolError@140x44: frame=c63313748744e4d9 hits=b4f8b19decc4697b
-ChatToolError@100x30: frame=5d58f52a7c8cf8f2 hits=3a2e7b64254002fb
-ChatToolError@64x20: frame=8a8bcdff1c10fc1e hits=f0c6b27c0d3b7b7e
-ChatToolRun@140x44: frame=d2852a7aaf9f1c49 hits=bde3a344865175fe
-ChatToolRun@100x30: frame=f3f7c702c154b482 hits=2e7625f4f5749242
-ChatToolRun@64x20: frame=d77c6421a6e33f3b hits=2096eefc53c84aab
-ChatQuestion@140x44: frame=af90fb4e0cfdb794 hits=03d0c374c73fe2f9
-ChatQuestion@100x30: frame=3b8888f343f92201 hits=c6f9f3bfb3a4c38b
-ChatQuestion@64x20: frame=0ee52b34e332cc4e hits=998294e50a923f57
-ChatPlan@140x44: frame=467f64dcf80c98a6 hits=bf8ae70d8d41a5e2
-ChatPlan@100x30: frame=82661cf2253c726d hits=a203185e4d555f62
-ChatPlan@64x20: frame=f7ac7cf721911019 hits=d6703ff0c2b53cc3
-ChatPlanReady@140x44: frame=cfd403c57a7cc306 hits=c0d9e9dac0a90b56
-ChatPlanReady@100x30: frame=4dafe918f19afc9f hits=43f54162c4cde08f
-ChatPlanReady@64x20: frame=2f744a1332ffa704 hits=e5f384471e5f572f
-ChatTurn@140x44: frame=3a2af99e90aba281 hits=ad29529811622215
-ChatTurn@100x30: frame=172d1608b85e1e1d hits=1f9cdca1ecf2eae7
-ChatTurn@64x20: frame=1efbb636d43223a5 hits=72df4390987d7ad2
-ChatPermission@140x44: frame=a02c51d79d0e842d hits=ddd7b36fd94b6b0b
-ChatPermission@100x30: frame=b9b1576fac8edffc hits=50e1f77f55960584
-ChatPermission@64x20: frame=dbb408089d778820 hits=8afd1db4c47a0a9c
-ChatPalette@140x44: frame=977b621bbace8671 hits=3a6ea3a3138eaf14
-ChatPalette@100x30: frame=05a8320338fde6d7 hits=f3b28c50ede92892
-ChatPalette@64x20: frame=95ebd1e13c98ccb0 hits=52dfa888c2e73dae
-ChatScreenshot@140x44: frame=6c1530dbef3a8b2f hits=c8e14a63097d7a07
-ChatScreenshot@100x30: frame=cab39388b54859f9 hits=26f52baec3dee1d2
-ChatScreenshot@64x20: frame=ca6107188a5c7961 hits=221c4d7e7aba3dc2
-GuidedReviewError@140x44: frame=4cfe3be8529e0715 hits=e84eb4945912e2b4
-GuidedReviewError@100x30: frame=07e33cea0523c085 hits=e84eb4945912e2b4
-GuidedReviewError@64x20: frame=7ee17e584e74c041 hits=e84eb4945912e2b4
-GuidedReviewReady@140x44: frame=56c845d158fdc9de hits=c77423577422145b
-GuidedReviewReady@100x30: frame=ea34734ff1a2b504 hits=3d0a2ed4ae192c4b
-GuidedReviewReady@64x20: frame=65de3e3792b0250a hits=4d3992136241ee5c
-GuidedReviewWide@140x44: frame=293fc2a5a70d018d hits=9196082cbb32ceb4
-GuidedReviewWide@100x30: frame=c774c133affb48a0 hits=63cec1ee19f77849
-GuidedReviewWide@64x20: frame=fe8b5e7fff074d99 hits=bad76b6204796373
-GuidedReviewDemo@140x44: frame=186604632238a281 hits=8a73b67359991a72
-GuidedReviewDemo@100x30: frame=05942517519ef529 hits=01bb3df614e12b20
-GuidedReviewDemo@64x20: frame=4e004e6a0acf59ef hits=6285a73fa0320f8b
-GuidedReviewGuideHidden@140x44: frame=9484871bf5fecfaa hits=b08ea2e420e0e8ce
-GuidedReviewGuideHidden@100x30: frame=05942517519ef529 hits=01bb3df614e12b20
-GuidedReviewGuideHidden@64x20: frame=4e004e6a0acf59ef hits=6285a73fa0320f8b
-GuidedReviewBrief@140x44: frame=56c845d158fdc9de hits=c77423577422145b
-GuidedReviewBrief@100x30: frame=ea34734ff1a2b504 hits=3d0a2ed4ae192c4b
-GuidedReviewBrief@64x20: frame=65de3e3792b0250a hits=4d3992136241ee5c
-GuidedReviewSend@140x44: frame=b6a94c8d024200eb hits=5c309ee031fdabbc
-GuidedReviewSend@100x30: frame=13d4f8c9166e6a6f hits=295bff8546ac5c6b
-GuidedReviewSend@64x20: frame=1f1a4c56cf8d35b7 hits=7bc94e825dcae38d
-GuidedReviewCommit@140x44: frame=358de5489e0c3501 hits=5c309ee031fdabbc
-GuidedReviewCommit@100x30: frame=379ced8ade2ce10c hits=295bff8546ac5c6b
-GuidedReviewCommit@64x20: frame=775525cd9006b5e5 hits=7bc94e825dcae38d
-GuidedReviewLarge@140x44: frame=a0a8efd0f168e2b8 hits=29308d93cf17e49c
-GuidedReviewLarge@100x30: frame=99391c8d755160b6 hits=d4eea3e104e65ac5
-GuidedReviewLarge@64x20: frame=c61085257136f87b hits=6285a73fa0320f8b
-GuidedReviewPullRequest@140x44: frame=0982beb045a51919 hits=37f2fbfe5203340c
-GuidedReviewPullRequest@100x30: frame=8b93f7e916e35238 hits=3690e7e72979f52c
-GuidedReviewPullRequest@64x20: frame=0f9e6e14eca7fc2f hits=5ff44ae0e6c3d23e
-GuidedReviewPullRequestPost@140x44: frame=af1e61c40bb22598 hits=690b14ab16bc1e1e
-GuidedReviewPullRequestPost@100x30: frame=28a9ca94dc34d3dc hits=cce795846965ab83
-GuidedReviewPullRequestPost@64x20: frame=cba04cdf1cabbdff hits=43822743aab7fbd9
-GuidedReviewOwnPullRequest@140x44: frame=589fc70bf7a64b18 hits=cd78ebbc38964fa7
-GuidedReviewOwnPullRequest@100x30: frame=972b91470618ee15 hits=829d958467e40469
-GuidedReviewOwnPullRequest@64x20: frame=af098cf2512594c1 hits=2f7eb834eac5a2d4
-GuidedReviewOpenPullRequest@140x44: frame=48d7b7fd52e4c154 hits=5c309ee031fdabbc
-GuidedReviewOpenPullRequest@100x30: frame=fabc9efc95127efe hits=295bff8546ac5c6b
-GuidedReviewOpenPullRequest@64x20: frame=651cd6ef244c71c7 hits=a2624653864bd213
-GuidedReviewFixPullRequest@140x44: frame=86d657d9a76f73dc hits=690b14ab16bc1e1e
-GuidedReviewFixPullRequest@100x30: frame=24e380355993420e hits=cce795846965ab83
-GuidedReviewFixPullRequest@64x20: frame=0b0e3154f81f63b7 hits=43822743aab7fbd9
-GuidedReviewOpenStack@140x44: frame=faec932f4ae51300 hits=5c309ee031fdabbc
-GuidedReviewOpenStack@100x30: frame=53ae84cf1e8cb0d2 hits=295bff8546ac5c6b
-GuidedReviewOpenStack@64x20: frame=72c2d612508596c1 hits=7bc94e825dcae38d
-GuidedReviewThread@140x44: frame=5a81975a986622cf hits=5c309ee031fdabbc
-GuidedReviewThread@100x30: frame=33ed97b8fa3fbf33 hits=295bff8546ac5c6b
-GuidedReviewThread@64x20: frame=6089ff80fce551cc hits=7bc94e825dcae38d
-GuidedReviewFindingsEmpty@140x44: frame=ab282a2bf8b9ae2b hits=5c309ee031fdabbc
-GuidedReviewFindingsEmpty@100x30: frame=42739a6ec99e82b1 hits=295bff8546ac5c6b
-GuidedReviewFindingsEmpty@64x20: frame=0af284601534785c hits=7bc94e825dcae38d
-GuidedReviewFindings@140x44: frame=74a31ab4107df4a0 hits=363734d0f1e4973a
-GuidedReviewFindings@100x30: frame=a10788f9ade4f5a2 hits=e4ef9f77a3045de7
-GuidedReviewFindings@64x20: frame=4b8f688f46482bd4 hits=c920e3f41eb792ec
-GuidedReviewFinish@140x44: frame=b1f36455cb4ef269 hits=5c309ee031fdabbc
-GuidedReviewFinish@100x30: frame=f9eb9c47ee0ff6ee hits=295bff8546ac5c6b
-GuidedReviewFinish@64x20: frame=7fcd0b27b117786f hits=7bc94e825dcae38d
-GuidedReviewMedium@140x44: frame=56c845d158fdc9de hits=c77423577422145b
-GuidedReviewMedium@100x30: frame=ea34734ff1a2b504 hits=3d0a2ed4ae192c4b
-GuidedReviewMedium@64x20: frame=65de3e3792b0250a hits=4d3992136241ee5c
-GuidedReviewNarrow@140x44: frame=56c845d158fdc9de hits=c77423577422145b
-GuidedReviewNarrow@100x30: frame=ea34734ff1a2b504 hits=3d0a2ed4ae192c4b
-GuidedReviewNarrow@64x20: frame=65de3e3792b0250a hits=4d3992136241ee5c
-GuidedReviewSplit@140x44: frame=c9db297e73f33a09 hits=b3cf1792dfc4c9f6
-GuidedReviewSplit@100x30: frame=f998823a1961400c hits=919a58161c58006f
-GuidedReviewSplit@64x20: frame=65de3e3792b0250a hits=4d3992136241ee5c
-GuidedReviewNoise@140x44: frame=c87590d7c79d149f hits=9827e27dbd8c8f0f
-GuidedReviewNoise@100x30: frame=dc7c8811347804f1 hits=c2229f229d31fb3f
-GuidedReviewNoise@64x20: frame=ff461a01d0e733e0 hits=31b20cc44e89c2c4
-GuidedReviewRefreshing@140x44: frame=5a05cda2a6cba417 hits=9df927e0266ef722
-GuidedReviewRefreshing@100x30: frame=bff76918b8ce9ba2 hits=295bff8546ac5c6b
-GuidedReviewRefreshing@64x20: frame=127eaf71364eaf43 hits=7bc94e825dcae38d
-SessionPicker@140x44: frame=844cd8fc9ac4f189 hits=e84a9ec5160ea6ef
-SessionPicker@100x30: frame=33dba01cbef7f293 hits=3805ad712cf38708
-SessionPicker@64x20: frame=b57db1c6b59180ce hits=4441a3bc5631bcf4
-ChatPending@140x44: frame=88ed5bc73a2f5f47 hits=366de75b6bd95900
-ChatPending@100x30: frame=12311ff5cea104c3 hits=c07dd2ab562e8181
-ChatPending@64x20: frame=6cf055d281a6e059 hits=a326dcaa5154d3d5
-ChatPaste@140x44: frame=9900b110247cc138 hits=ed60a911efc2dc80
-ChatPaste@100x30: frame=a3c1f3b25bf9b866 hits=c28a07cc52a8036a
-ChatPaste@64x20: frame=2394954b60ffde86 hits=116b6b72e00e156b
-DockWide@140x44: frame=46c042bd1077aed1 hits=412582aec7078dcf
-DockWide@100x30: frame=d4cc3c3b37ba3e4c hits=11b06062be632084
-DockWide@64x20: frame=c2743913ce96feb2 hits=9a683e49f6050f6a
-DockPullRequest@140x44: frame=dd898d8aa2f11a4f hits=7abd2a4107b035e9
-DockPullRequest@100x30: frame=dfc474f14fb58c12 hits=c53cd566314fa546
-DockPullRequest@64x20: frame=5f381b5f389b3bbf hits=8defa6fb47bd7b1c
-DockOverlay@140x44: frame=46c042bd1077aed1 hits=412582aec7078dcf
-DockOverlay@100x30: frame=d4cc3c3b37ba3e4c hits=11b06062be632084
-DockOverlay@64x20: frame=c2743913ce96feb2 hits=9a683e49f6050f6a
-DockCompact@140x44: frame=46c042bd1077aed1 hits=412582aec7078dcf
-DockCompact@100x30: frame=d4cc3c3b37ba3e4c hits=11b06062be632084
-DockCompact@64x20: frame=c2743913ce96feb2 hits=9a683e49f6050f6a
-ChangesWide@140x44: frame=2eb0037af602342f hits=398055cd95986361
-ChangesWide@100x30: frame=626ac120db0b547c hits=497a209254b5326c
-ChangesWide@64x20: frame=3531cf4c1d3f2402 hits=a39e334a4bdaa029
-ChangesNarrow@140x44: frame=52d1728382a82a8f hits=5226dd89b096442c
-ChangesNarrow@100x30: frame=a8b0b6f43f76a2d9 hits=622dfea9442df986
-ChangesNarrow@64x20: frame=6b051b66c4702647 hits=94fe17cbdafe5700
-ChangesFailed@140x44: frame=02d3be131465eb9a hits=63d23ee50dff0e8b
-ChangesFailed@100x30: frame=fba59f58420b7686 hits=9e9ef1634dc50158
-ChangesFailed@64x20: frame=bff7c3af95b0e119 hits=d0f30a7265d69320
-ChangesExternal@140x44: frame=f7afa2f6c355dad9 hits=bca9f6f42de8c9f1
-ChangesExternal@100x30: frame=3af35b3de788a276 hits=34f2686a89d79d81
-ChangesExternal@64x20: frame=46f16c1af5432354 hits=83914dad5355f3f3
-DockPlanBars@140x44: frame=1e209be75250ebe5 hits=eb28ea1897c6d885
-DockPlanBars@100x30: frame=93691059702ab289 hits=6da72995bff1e5ab
-DockPlanBars@64x20: frame=5e3b42dd7a5f2de0 hits=7e23096336a717bc
-StatuslinePlanBars@140x44: frame=b6a892709380ff2f hits=48211504ad738841
-StatuslinePlanBars@100x30: frame=c72fd0c0e1762a6e hits=bb7708156bb32935
-StatuslinePlanBars@64x20: frame=30817c2e703ef080 hits=d94b466d1127426a
-DockLmstudio@140x44: frame=634510ed978a6c3b hits=c8ac8571795638e1
-DockLmstudio@100x30: frame=53a0c6b453e9c269 hits=77506b69ebda450a
-DockLmstudio@64x20: frame=12c892f79189392f hits=ab4864f9283e11cb
-ChatTools+palette: frame=c8e6743f13e46a21 hits=b71abd26ec373248
-ChatTools+find: frame=313107efb0ec619a hits=14c255b0f37dbd1a
-ChatTools+slash: frame=aad6a7a41934fd91 hits=22690e1cbf99a8e7
-ChatTools+mention: frame=4919b37b0262efc7 hits=de0baa489d037561
-ChatTools+model: frame=b3dc5445132acd71 hits=c0d90d507af031e3
-ChatTools+thinking: frame=b4ffba1f8fdaeab8 hits=7114c7625e158ae0
-ChatTools+theme: frame=8c28ac94005eae5c hits=669c4b0f7638a9fc
-ChatTools+auth: frame=c211b47bb0469cca hits=c0d90d507af031e3
-ChatTools+permission: frame=636b8acaa16bcfb3 hits=99aa21dc6cda1403
-ChatTools+question: frame=2681674e75a4b089 hits=b74c8eb8fddfee78
-ChatTools+menu: frame=65da678d1334fc92 hits=23ed3017388989fe
-ChatTools+restack: frame=fb3fb6b2f0399779 hits=18c23ffc44f91212
-ChatTools+github: frame=52744ce961495ff1 hits=d142223684e4d463
-ChatTools+card: frame=0468c7a21b89fdaa hits=df11b39e1614db47
-ChatTools+context: frame=fee7405f32c22371 hits=67bfeff05c0d5fb4
-ChatTools+sessions: frame=02e1aebe2f60f018 hits=8bc48beef9afeb7a
-ChatTools+configuration: frame=644345f8e6340004 hits=04d865ae91d0aa35
-ChatTools+image: frame=43dd64619ec6ac3d hits=df11b39e1614db47
-ChatTools+keys: frame=bc8849a9c5381923 hits=c0d90d507af031e3
-Dashboard+palette: frame=432a50d3b07b74b6 hits=439d7ed4fc755dd5
-Dashboard+find: frame=432a50d3b07b74b6 hits=439d7ed4fc755dd5
-Dashboard+slash: frame=f9402b681c6df1b8 hits=5e6d6586c03bcbde
-Dashboard+mention: frame=0f5358660410bb55 hits=4711a3da163baf98
-Dashboard+model: frame=98d162eacb13e912 hits=439d7ed4fc755dd5
-Dashboard+thinking: frame=63edd20875b1a810 hits=19b544643eeb29f6
-Dashboard+theme: frame=ab368645da45a0b0 hits=8514413214013e6a
-Dashboard+auth: frame=432a50d3b07b74b6 hits=439d7ed4fc755dd5
-Dashboard+permission: frame=432a50d3b07b74b6 hits=439d7ed4fc755dd5
-Dashboard+question: frame=432a50d3b07b74b6 hits=439d7ed4fc755dd5
-Dashboard+menu: frame=432a50d3b07b74b6 hits=439d7ed4fc755dd5
-Dashboard+restack: frame=432a50d3b07b74b6 hits=439d7ed4fc755dd5
-Dashboard+github: frame=432a50d3b07b74b6 hits=54a24da90021e322
-Dashboard+card: frame=432a50d3b07b74b6 hits=54a24da90021e322
-Dashboard+context: frame=d184823c17b00e21 hits=b7478b6ed9acab7f
-Dashboard+sessions: frame=c5de2454d1ee4099 hits=b0c14ff20cfb8c4b
-Dashboard+configuration: frame=644345f8e6340004 hits=04d865ae91d0aa35
-Dashboard+image: frame=432a50d3b07b74b6 hits=54a24da90021e322
-Dashboard+keys: frame=432a50d3b07b74b6 hits=439d7ed4fc755dd5
-ChatWideProse scrolled: frame=77c262dd3beb2c81 hits=6c1f48358143f9da
-ChatWideProse searching: frame=1878156c08a54641 hits=00e988aa75182c51
-ChatWideProse selecting: frame=65c35adc812db9c3 hits=3ed3f6a36fc4b70e
-ChatWideProse copied: frame=b3533a5d15c5aa11 hits=3ed3f6a36fc4b70e
-ChangesWide@180x44: frame=a5e06566681b21b4 hits=6810988e01cba555
-ChangesNarrow unwrapped: frame=97b96119f8d3d5c7 hits=20f33e57e8b00a6f
-ChangesWide file: frame=ec5d04bac7bb817b hits=152575cc3b47cd82
-ChangesWide file cursor: frame=43687232efb2763a hits=27150ee0a80d35a4
-ChangesWide file unwrapped: frame=92a9aa6f5374967a hits=080fef8654203942
-review help@140x44: frame=428617f227d49508 hits=363734d0f1e4973a
-review help@100x30: frame=898d94b7806693c4 hits=e4ef9f77a3045de7
-review details@140x44: frame=a4fa909249cbb0ec hits=5c309ee031fdabbc
-review details@100x30: frame=362e590abc8d631a hits=295bff8546ac5c6b
-review fix@140x44: frame=fae107772d17774d hits=5c309ee031fdabbc
-review fix@100x30: frame=6af157bd5b612837 hits=295bff8546ac5c6b
-review draft@140x44: frame=ccce1afa106c3a74 hits=363734d0f1e4973a
-review draft@100x30: frame=b2bed935731cb4cc hits=e4ef9f77a3045de7
-review question@140x44: frame=631723b463bc4099 hits=363734d0f1e4973a
-review question@100x30: frame=e5ff3a71288b0c41 hits=e4ef9f77a3045de7
-review draft edit@140x44: frame=5511506804b5e532 hits=363734d0f1e4973a
-review draft edit@100x30: frame=2c62f8e974b14ee7 hits=e4ef9f77a3045de7
-review summary@140x44: frame=da734e57584ddfb8 hits=363734d0f1e4973a
-review summary@100x30: frame=4823968c89d0f920 hits=e4ef9f77a3045de7
-review finish everything@140x44: frame=cdd8022ed598254c hits=363734d0f1e4973a
-review finish everything@100x30: frame=e4ce8a02683324b3 hits=e4ef9f77a3045de7
-review picker@140x44: frame=172c52387bd3dd26 hits=363734d0f1e4973a
-review picker@100x30: frame=3c1e020dadb9e76b hits=e4ef9f77a3045de7
-GuidedReviewReady wrapped: frame=72f07b972dc3f461 hits=f49d40ed732c7813
-GuidedReviewSplit wrapped: frame=6cfb74a4b9f725b3 hits=f8424348ed34c08c
-GuidedReviewFindings wrapped: frame=c0712a8b367ae7c9 hits=6dbae16ee902d2ad
-GuidedReviewFindings split: frame=1600a3e29c58ce6e hits=ed78edfc97c588fe
-GuidedReviewFindings split wrapped: frame=01921286fbc49410 hits=a1ef3e921a2f268b
-login@100x30: frame=1caa02522105b0a4 hits=c65900fccfd2f119
-login-subscription@100x30: frame=ef694fede886ac51 hits=923689e32e838cef
-login-local@100x30: frame=9f7f55a18a26be81 hits=31052750ae9e8d14
-login-method@100x30: frame=f3d5cf718f024828 hits=470df220b45e0ff3
-login-secret@100x30: frame=93e373c9a5ef33ea hits=69cdb7da7a4fd8b8
-login-device@100x30: frame=b9422a98336a04d9 hits=7559aa044286b6b4
-login-failed@100x30: frame=24028618e34563c0 hits=69cdb7da7a4fd8b8
-github@100x30: frame=9efdce9ea8e19946 hits=dcd10df2485e6cf0
-github-detail@100x30: frame=e93ee36292431b89 hits=52b80c7b89d73e32
-github-search@100x30: frame=f0013a173169883a hits=dcd10df2485e6cf0
-github-conversation@100x30: frame=87494ae0f06403f0 hits=52b80c7b89d73e32
-github-draft@100x30: frame=fd2f936dce2124f4 hits=52b80c7b89d73e32
-github-issue@100x30: frame=d5d92c27f8b71359 hits=dcd10df2485e6cf0
-github-pulls@100x30: frame=27e2e3e761449adf hits=dcd10df2485e6cf0
-github-merged@100x30: frame=6c6e8e35d3d75855 hits=17d3d7f74f6516c7
-mention-files-query@100x30: frame=fc2b648a057dab8f hits=8143629370e24a88
-mention-files-status@100x30: frame=d49ef5ef45b1600f hits=bee2db4cafb77c87
-mention-skills@100x30: frame=d3900df873bf8f70 hits=29a27f0edf4742b3
-mention-mcp@100x30: frame=b1c9d8084676115c hits=14419c028d348b71
-mention-jira@100x30: frame=60fe180e5c34cea6 hits=29a27f0edf4742b3
-mention-github@100x30: frame=fec9b3fb7bad2760 hits=5688c24f32c4688c
-mention-github-signed-out@100x30: frame=9f2861cc71304387 hits=4e7f4b08ab9e2d6c
-login@64x20: frame=e8227a337231897b hits=92408d2c72c2ae81
-login-subscription@64x20: frame=9145a202126051c3 hits=9d8916fd37dd2ef8
-login-local@64x20: frame=077a9aadfb05b493 hits=3b43ae76fde584c9
-login-method@64x20: frame=a540be98c2a9246e hits=ed664a1f1d726b91
-login-secret@64x20: frame=f2abdb2b76626c3f hits=35eed18e784f1d4f
-login-device@64x20: frame=3bd521c2fdf29e98 hits=fe5cd7508c7ee399
-login-failed@64x20: frame=5850ab999b9207c9 hits=35eed18e784f1d4f
-github@64x20: frame=c01b28e636ed0b08 hits=e51189afe80eca59
-github-detail@64x20: frame=f6fc8c3a7589ec7f hits=3488164857f2176d
-github-search@64x20: frame=bf54a18251a5f1bc hits=2116f59159b2a494
-github-conversation@64x20: frame=607f574122662cd4 hits=3488164857f2176d
-github-draft@64x20: frame=9f872a0cba44eb2f hits=3488164857f2176d
-github-issue@64x20: frame=9eacc95431f2d2b5 hits=fb1c72aacd293637
-github-pulls@64x20: frame=8e2c5615859167c6 hits=2116f59159b2a494
-github-merged@64x20: frame=f9dc5abc6bb2e996 hits=f6d3f1819c292849
-mention-files-query@64x20: frame=419c41adeaff912f hits=75787718bb38ac54
-mention-files-status@64x20: frame=80b38a9a6b6a97a7 hits=8657623d45a2c752
-mention-skills@64x20: frame=b57d410ff3631e07 hits=9bfd53031b292ca0
-mention-mcp@64x20: frame=b7c7d59625eb0444 hits=0af1111ea45c1465
-mention-jira@64x20: frame=f5a1bb47eead9069 hits=9bfd53031b292ca0
-mention-github@64x20: frame=ac1c5ff6fb420aa2 hits=0742248470c3af93
-mention-github-signed-out@64x20: frame=c42c0a6408a0beed hits=a7b800ad0504fed7
-find-results@140x40: frame=e1fe845894a23206 hits=b95c51b946875828
-find-results@80x36: frame=6fd0fcacbe995a9d hits=3f03c90370e38944
-find-results@64x20: frame=3e47cc47edf6e589 hits=8a6706729344983d
-review-find@140x40: frame=06a1622f8e77e79b hits=3d280c232cd9655b
+Dashboard@140x44: frame=7c33a5ffc77fd793 hits=63e1ee54e38ed63f
+Dashboard@100x30: frame=432a50d3b07b74b6 hits=95a58e58b6ec0b5a
+Dashboard@64x20: frame=b576aaf0a88acb81 hits=ddbbb8c4dc38615f
+DashboardContextFiles@140x44: frame=80863f8a4d97a1fe hits=32a99dfab1d8d79f
+DashboardContextFiles@100x30: frame=e2ca9ab83b56753b hits=728eac56382b55eb
+DashboardContextFiles@64x20: frame=b393559bd82297d0 hits=ccd448ecda12f20e
+DashboardTyping@140x44: frame=13dbacdfa71feb83 hits=f88c82b4a4161eef
+DashboardTyping@100x30: frame=7279cb0831ecf316 hits=026ad122d32dee5e
+DashboardTyping@64x20: frame=2549213a6f0ae50c hits=45767b950c1f15f1
+DashboardMinimal@140x44: frame=dbe62daa4db76ca7 hits=d22c7694b85341dc
+DashboardMinimal@100x30: frame=9c1cbd95ff666faa hits=58b4dae61db8e45e
+DashboardMinimal@64x20: frame=b241315ef38c67d1 hits=af9b7d6f4e14ca84
+Configuration@140x44: frame=73fbef3e76d36c7c hits=ee3ea5e6407381ec
+Configuration@100x30: frame=644345f8e6340004 hits=b5bbd472b6f6a33a
+Configuration@64x20: frame=28ea511ad251f8c2 hits=31a789a20e85cfca
+Setup@140x44: frame=51fcccbb3bc4003e hits=02b94949e2aa50cd
+Setup@100x30: frame=b4b9cb61e82fd25d hits=8010b749be0e0921
+Setup@64x20: frame=986aee7902d5a465 hits=95599997a9548d1c
+SetupTools@140x44: frame=523880e2a96bd62a hits=c7a15a904796af3b
+SetupTools@100x30: frame=4785d60ae25e9e3a hits=6cd800f723249469
+SetupTools@64x20: frame=dd43cb0f6eb167af hits=54fb8e76d0a991b4
+Settings@140x44: frame=5f78900190d4ecec hits=a56cdaf5e83695e4
+Settings@100x30: frame=2de1827e6010565c hits=4dd579d7a6fb2766
+Settings@64x20: frame=f9c3f29745578e34 hits=e84600d8c38205dd
+SettingsTools@140x44: frame=de743e6cbe012992 hits=843020b1445dabd0
+SettingsTools@100x30: frame=6f60de182b401a8b hits=8c7bfdf6cf03aeae
+SettingsTools@64x20: frame=432c4e0f0d9bc1da hits=02d0884593d00df7
+ChatIdle@140x44: frame=4c30bc0bd9d7b4d1 hits=61186375878b2560
+ChatIdle@100x30: frame=cdd5a05dd5d94a85 hits=c62c6ccbc3699cee
+ChatIdle@64x20: frame=f2f0d5a96c604b79 hits=dda260082feb9b53
+ChatThinking@140x44: frame=cc192e06717f137b hits=436e4e4a5fb81b05
+ChatThinking@100x30: frame=2d7036e5bd149802 hits=983be5ba90989a1f
+ChatThinking@64x20: frame=2c4a8a60e1d1007b hits=9f8ab8a84ef6741d
+ChatStreaming@140x44: frame=dfd03113262ab398 hits=b0f2954547f4cde1
+ChatStreaming@100x30: frame=4d0085a718eb4f23 hits=2dfcb8ab9f06abfb
+ChatStreaming@64x20: frame=d4da0aa94e59a8f6 hits=cbb397d12b1a5f04
+ChatTools@140x44: frame=ac45c9e7a396120c hits=bbd673ab8818a7c5
+ChatTools@100x30: frame=fee7405f32c22371 hits=461bfa78f252c033
+ChatTools@64x20: frame=f253bdee4965ab9e hits=d3ff5f268dd1c1f1
+ChatCardBodies@140x44: frame=e4bbe2c857f3b33f hits=727184733176b177
+ChatCardBodies@100x30: frame=c6fa299e8d352f2f hits=093c8245c34e36db
+ChatCardBodies@64x20: frame=9a17f8aea8c01d79 hits=8b5b97297e45d8ef
+ChatWideProse@140x44: frame=dd2f7790d94948c6 hits=5af38335e8d1d981
+ChatWideProse@100x30: frame=9d4a9d9e0c9a5973 hits=e70dadd8ee858bad
+ChatWideProse@64x20: frame=0697d1ee167c4505 hits=621610eebf23e9f6
+ChatToolError@140x44: frame=c63313748744e4d9 hits=4e6ae019e6543da0
+ChatToolError@100x30: frame=5d58f52a7c8cf8f2 hits=28f68203c3fc9720
+ChatToolError@64x20: frame=8a8bcdff1c10fc1e hits=39777399ba11aefd
+ChatToolRun@140x44: frame=d2852a7aaf9f1c49 hits=bc6f3987f3c4e97d
+ChatToolRun@100x30: frame=f3f7c702c154b482 hits=9753e56bd0bfd9e1
+ChatToolRun@64x20: frame=d77c6421a6e33f3b hits=193ef9e046adc930
+ChatQuestion@140x44: frame=af90fb4e0cfdb794 hits=bff79bee2693e66e
+ChatQuestion@100x30: frame=3b8888f343f92201 hits=14797a227a327390
+ChatQuestion@64x20: frame=0ee52b34e332cc4e hits=3febc17c2ce569dc
+ChatPlan@140x44: frame=467f64dcf80c98a6 hits=70b363121ff9de01
+ChatPlan@100x30: frame=82661cf2253c726d hits=a571241f194a5781
+ChatPlan@64x20: frame=f7ac7cf721911019 hits=91d39e9c3592ed18
+ChatPlanReady@140x44: frame=cfd403c57a7cc306 hits=f08395ab9b266565
+ChatPlanReady@100x30: frame=4dafe918f19afc9f hits=721578e163e8cc44
+ChatPlanReady@64x20: frame=2f744a1332ffa704 hits=0a37dc9fffc72ae4
+ChatTurn@140x44: frame=3a2af99e90aba281 hits=1e097111ca9a939a
+ChatTurn@100x30: frame=172d1608b85e1e1d hits=469bcdefde71b04c
+ChatTurn@64x20: frame=1efbb636d43223a5 hits=e8ad724cdfbec6d1
+ChatPermission@140x44: frame=a02c51d79d0e842d hits=7d6c3c73120cdb10
+ChatPermission@100x30: frame=b9b1576fac8edffc hits=9e0050ff916a86a3
+ChatPermission@64x20: frame=dbb408089d778820 hits=6bf2e9bcc5cea92b
+ChatPalette@140x44: frame=977b621bbace8671 hits=7a3e549d5a513513
+ChatPalette@100x30: frame=05a8320338fde6d7 hits=43859022c98f7691
+ChatPalette@64x20: frame=95ebd1e13c98ccb0 hits=1757788cf277f2cd
+ChatScreenshot@140x44: frame=6c1530dbef3a8b2f hits=e1ec4bca36020eec
+ChatScreenshot@100x30: frame=cab39388b54859f9 hits=6150d1200f93add1
+ChatScreenshot@64x20: frame=ca6107188a5c7961 hits=8e436f8330bb4561
+GuidedReviewError@140x44: frame=4cfe3be8529e0715 hits=aaf2628eb4d9c333
+GuidedReviewError@100x30: frame=07e33cea0523c085 hits=aaf2628eb4d9c333
+GuidedReviewError@64x20: frame=7ee17e584e74c041 hits=aaf2628eb4d9c333
+GuidedReviewReady@140x44: frame=56c845d158fdc9de hits=2f95fa5b0eb44e60
+GuidedReviewReady@100x30: frame=ea34734ff1a2b504 hits=591423ab2b75cb8f
+GuidedReviewReady@64x20: frame=65de3e3792b0250a hits=7f824f3501452e2c
+GuidedReviewWide@140x44: frame=293fc2a5a70d018d hits=b197924509a4374f
+GuidedReviewWide@100x30: frame=c774c133affb48a0 hits=b191e9952454f318
+GuidedReviewWide@64x20: frame=fe8b5e7fff074d99 hits=aebfc99a56f1ca8e
+GuidedReviewDemo@140x44: frame=186604632238a281 hits=c9a5b10c24114f90
+GuidedReviewDemo@100x30: frame=05942517519ef529 hits=ac171af1c86f6239
+GuidedReviewDemo@64x20: frame=4e004e6a0acf59ef hits=322304f42e38e2c7
+GuidedReviewGuideHidden@140x44: frame=9484871bf5fecfaa hits=dcaaa67c0ccf7e6c
+GuidedReviewGuideHidden@100x30: frame=05942517519ef529 hits=ac171af1c86f6239
+GuidedReviewGuideHidden@64x20: frame=4e004e6a0acf59ef hits=322304f42e38e2c7
+GuidedReviewBrief@140x44: frame=56c845d158fdc9de hits=2f95fa5b0eb44e60
+GuidedReviewBrief@100x30: frame=ea34734ff1a2b504 hits=591423ab2b75cb8f
+GuidedReviewBrief@64x20: frame=65de3e3792b0250a hits=7f824f3501452e2c
+GuidedReviewSend@140x44: frame=b6a94c8d024200eb hits=19e7de526ec99a4b
+GuidedReviewSend@100x30: frame=13d4f8c9166e6a6f hits=f9cf7d081fd619f0
+GuidedReviewSend@64x20: frame=1f1a4c56cf8d35b7 hits=7209a0af107b26c2
+GuidedReviewCommit@140x44: frame=358de5489e0c3501 hits=19e7de526ec99a4b
+GuidedReviewCommit@100x30: frame=379ced8ade2ce10c hits=f9cf7d081fd619f0
+GuidedReviewCommit@64x20: frame=775525cd9006b5e5 hits=7209a0af107b26c2
+GuidedReviewLarge@140x44: frame=a0a8efd0f168e2b8 hits=8e827643e9feb8e8
+GuidedReviewLarge@100x30: frame=99391c8d755160b6 hits=69568c50c3f5fddc
+GuidedReviewLarge@64x20: frame=c61085257136f87b hits=eab2c82e41f01d93
+GuidedReviewPullRequest@140x44: frame=0982beb045a51919 hits=f0ebc39826c4db7b
+GuidedReviewPullRequest@100x30: frame=8b93f7e916e35238 hits=bd99f383a80a265c
+GuidedReviewPullRequest@64x20: frame=0f9e6e14eca7fc2f hits=eaff42225322efca
+GuidedReviewPullRequestPost@140x44: frame=af1e61c40bb22598 hits=be8b476e2e1ef464
+GuidedReviewPullRequestPost@100x30: frame=28a9ca94dc34d3dc hits=9d5854b4ca84d6bd
+GuidedReviewPullRequestPost@64x20: frame=cba04cdf1cabbdff hits=3d739d8c75aacb00
+GuidedReviewOwnPullRequest@140x44: frame=589fc70bf7a64b18 hits=e3b596499878c80c
+GuidedReviewOwnPullRequest@100x30: frame=972b91470618ee15 hits=9dbbe395b76308be
+GuidedReviewOwnPullRequest@64x20: frame=af098cf2512594c1 hits=4dd73894c89206d3
+GuidedReviewOpenPullRequest@140x44: frame=48d7b7fd52e4c154 hits=19e7de526ec99a4b
+GuidedReviewOpenPullRequest@100x30: frame=fabc9efc95127efe hits=f9cf7d081fd619f0
+GuidedReviewOpenPullRequest@64x20: frame=651cd6ef244c71c7 hits=581b171f92d4a4c8
+GuidedReviewFixPullRequest@140x44: frame=86d657d9a76f73dc hits=6cd93d386dcfe01d
+GuidedReviewFixPullRequest@100x30: frame=24e380355993420e hits=c2a0540170e92bd8
+GuidedReviewFixPullRequest@64x20: frame=0b0e3154f81f63b7 hits=9c3b2ff099272e4e
+GuidedReviewOpenStack@140x44: frame=faec932f4ae51300 hits=19e7de526ec99a4b
+GuidedReviewOpenStack@100x30: frame=53ae84cf1e8cb0d2 hits=f9cf7d081fd619f0
+GuidedReviewOpenStack@64x20: frame=72c2d612508596c1 hits=7209a0af107b26c2
+GuidedReviewThread@140x44: frame=5a81975a986622cf hits=19e7de526ec99a4b
+GuidedReviewThread@100x30: frame=33ed97b8fa3fbf33 hits=f9cf7d081fd619f0
+GuidedReviewThread@64x20: frame=6089ff80fce551cc hits=7209a0af107b26c2
+GuidedReviewFindingsEmpty@140x44: frame=ab282a2bf8b9ae2b hits=19e7de526ec99a4b
+GuidedReviewFindingsEmpty@100x30: frame=42739a6ec99e82b1 hits=f9cf7d081fd619f0
+GuidedReviewFindingsEmpty@64x20: frame=0af284601534785c hits=7209a0af107b26c2
+GuidedReviewFindings@140x44: frame=74a31ab4107df4a0 hits=8ae093bf1b3273e9
+GuidedReviewFindings@100x30: frame=a10788f9ade4f5a2 hits=1a3cbaaf7bfca34c
+GuidedReviewFindings@64x20: frame=4b8f688f46482bd4 hits=d143980b99f9fd5b
+GuidedReviewFinish@140x44: frame=b1f36455cb4ef269 hits=19e7de526ec99a4b
+GuidedReviewFinish@100x30: frame=f9eb9c47ee0ff6ee hits=f9cf7d081fd619f0
+GuidedReviewFinish@64x20: frame=7fcd0b27b117786f hits=7209a0af107b26c2
+GuidedReviewMedium@140x44: frame=56c845d158fdc9de hits=2f95fa5b0eb44e60
+GuidedReviewMedium@100x30: frame=ea34734ff1a2b504 hits=591423ab2b75cb8f
+GuidedReviewMedium@64x20: frame=65de3e3792b0250a hits=7f824f3501452e2c
+GuidedReviewNarrow@140x44: frame=56c845d158fdc9de hits=2f95fa5b0eb44e60
+GuidedReviewNarrow@100x30: frame=ea34734ff1a2b504 hits=591423ab2b75cb8f
+GuidedReviewNarrow@64x20: frame=65de3e3792b0250a hits=7f824f3501452e2c
+GuidedReviewSplit@140x44: frame=c9db297e73f33a09 hits=cdde89eb710fcb2d
+GuidedReviewSplit@100x30: frame=f998823a1961400c hits=a94e7bd9130918e2
+GuidedReviewSplit@64x20: frame=65de3e3792b0250a hits=7f824f3501452e2c
+GuidedReviewNoise@140x44: frame=c87590d7c79d149f hits=61ddab7e43aecb1f
+GuidedReviewNoise@100x30: frame=dc7c8811347804f1 hits=ee62464f85f46591
+GuidedReviewNoise@64x20: frame=ff461a01d0e733e0 hits=6d681823e3790984
+GuidedReviewRefreshing@140x44: frame=5a05cda2a6cba417 hits=b14223f1a0097063
+GuidedReviewRefreshing@100x30: frame=bff76918b8ce9ba2 hits=46b9ca3119a1ce6f
+GuidedReviewRefreshing@64x20: frame=127eaf71364eaf43 hits=e42803765d98c173
+SessionPicker@140x44: frame=844cd8fc9ac4f189 hits=1125dc9069bfd7a4
+SessionPicker@100x30: frame=33dba01cbef7f293 hits=75ddfe0229772aa7
+SessionPicker@64x20: frame=b57db1c6b59180ce hits=e77ddab71a78d073
+ChatPending@140x44: frame=88ed5bc73a2f5f47 hits=c19a2a17f519e14f
+ChatPending@100x30: frame=12311ff5cea104c3 hits=2ecbda86573c0ce6
+ChatPending@64x20: frame=6cf055d281a6e059 hits=6cd82777bd06815a
+ChatPaste@140x44: frame=9900b110247cc138 hits=dc7314a62ba524cf
+ChatPaste@100x30: frame=a3c1f3b25bf9b866 hits=811f7916606564b9
+ChatPaste@64x20: frame=2394954b60ffde86 hits=2e5fb7149e5452f0
+DockWide@140x44: frame=46c042bd1077aed1 hits=e9555c340d2b0f84
+DockWide@100x30: frame=d4cc3c3b37ba3e4c hits=2020c7f8998521a3
+DockWide@64x20: frame=c2743913ce96feb2 hits=4bc4fc3e7d4870b9
+DockPullRequest@140x44: frame=dd898d8aa2f11a4f hits=e5153d1fdaa7fa3e
+DockPullRequest@100x30: frame=dfc474f14fb58c12 hits=a6f7e4cfd1982235
+DockPullRequest@64x20: frame=5f381b5f389b3bbf hits=121e9a14e1ea59ab
+DockOverlay@140x44: frame=46c042bd1077aed1 hits=e9555c340d2b0f84
+DockOverlay@100x30: frame=d4cc3c3b37ba3e4c hits=2020c7f8998521a3
+DockOverlay@64x20: frame=c2743913ce96feb2 hits=4bc4fc3e7d4870b9
+DockCompact@140x44: frame=46c042bd1077aed1 hits=e9555c340d2b0f84
+DockCompact@100x30: frame=d4cc3c3b37ba3e4c hits=2020c7f8998521a3
+DockCompact@64x20: frame=c2743913ce96feb2 hits=4bc4fc3e7d4870b9
+ChangesWide@140x44: frame=2eb0037af602342f hits=2c63a452de5c9746
+ChangesWide@100x30: frame=626ac120db0b547c hits=5a595eea7ba75cdb
+ChangesWide@64x20: frame=3531cf4c1d3f2402 hits=2a25419a8f22967e
+ChangesNarrow@140x44: frame=52d1728382a82a8f hits=26266306489aab9b
+ChangesNarrow@100x30: frame=a8b0b6f43f76a2d9 hits=05829ae65d0a2575
+ChangesNarrow@64x20: frame=6b051b66c4702647 hits=0a9718d14a3ddf4f
+ChangesFailed@140x44: frame=02d3be131465eb9a hits=c69806c5a6723e90
+ChangesFailed@100x30: frame=fba59f58420b7686 hits=26da806b0def9ed7
+ChangesFailed@64x20: frame=bff7c3af95b0e119 hits=6a8f0e1b13be56ef
+ChangesExternal@140x44: frame=f7afa2f6c355dad9 hits=80f1f616d13ef636
+ChangesExternal@100x30: frame=3af35b3de788a276 hits=86ceed028e7328e6
+ChangesExternal@64x20: frame=46f16c1af5432354 hits=a7f96aa80ec7a1a8
+DockPlanBars@140x44: frame=1e209be75250ebe5 hits=371578f393cdde6a
+DockPlanBars@100x30: frame=93691059702ab289 hits=c61a624b2064e430
+DockPlanBars@64x20: frame=5e3b42dd7a5f2de0 hits=2fd904a7eb29064b
+StatuslinePlanBars@140x44: frame=b6a892709380ff2f hits=e6c0582f0e02dea6
+StatuslinePlanBars@100x30: frame=c72fd0c0e1762a6e hits=6ec82ec32bd8a23a
+StatuslinePlanBars@64x20: frame=30817c2e703ef080 hits=774c65dab84423b9
+DockLmstudio@140x44: frame=634510ed978a6c3b hits=5a2c695e3f652cc6
+DockLmstudio@100x30: frame=53a0c6b453e9c269 hits=8f16cddfdf9d1859
+DockLmstudio@64x20: frame=12c892f79189392f hits=908115c63d387ad0
+ChatTools+palette: frame=c8e6743f13e46a21 hits=5bdfc765584e7fe7
+ChatTools+find: frame=313107efb0ec619a hits=ceeb01a90ff1c4c9
+ChatTools+slash: frame=aad6a7a41934fd91 hits=831e15f447f76e4c
+ChatTools+mention: frame=4919b37b0262efc7 hits=41590673abd0a946
+ChatTools+model: frame=b3dc5445132acd71 hits=9d93813f17d61838
+ChatTools+thinking: frame=b4ffba1f8fdaeab8 hits=198233c03fc607af
+ChatTools+theme: frame=8c28ac94005eae5c hits=7f6bff78e04b6b8b
+ChatTools+auth: frame=c211b47bb0469cca hits=9d93813f17d61838
+ChatTools+permission: frame=636b8acaa16bcfb3 hits=99c0ec35b3b1d458
+ChatTools+question: frame=2681674e75a4b089 hits=ad7936cee2838477
+ChatTools+menu: frame=65da678d1334fc92 hits=2dfc92ccff06fd7d
+ChatTools+restack: frame=fb3fb6b2f0399779 hits=fdbe734b03f42011
+ChatTools+github: frame=52744ce961495ff1 hits=35e1ea906bbbfab8
+ChatTools+card: frame=0468c7a21b89fdaa hits=d8c12fb8054d712c
+ChatTools+context: frame=fee7405f32c22371 hits=461bfa78f252c033
+ChatTools+sessions: frame=02e1aebe2f60f018 hits=8a8bfebe738eeb29
+ChatTools+configuration: frame=644345f8e6340004 hits=b5bbd472b6f6a33a
+ChatTools+image: frame=43dd64619ec6ac3d hits=d8c12fb8054d712c
+ChatTools+keys: frame=bc8849a9c5381923 hits=9d93813f17d61838
+Dashboard+palette: frame=432a50d3b07b74b6 hits=95a58e58b6ec0b5a
+Dashboard+find: frame=432a50d3b07b74b6 hits=95a58e58b6ec0b5a
+Dashboard+slash: frame=f9402b681c6df1b8 hits=0d2394ece4d6fcdd
+Dashboard+mention: frame=0f5358660410bb55 hits=6b849c58638e8f17
+Dashboard+model: frame=98d162eacb13e912 hits=95a58e58b6ec0b5a
+Dashboard+thinking: frame=63edd20875b1a810 hits=a68637b5033e4405
+Dashboard+theme: frame=ab368645da45a0b0 hits=ac731ac7cf1c1fb9
+Dashboard+auth: frame=432a50d3b07b74b6 hits=95a58e58b6ec0b5a
+Dashboard+permission: frame=432a50d3b07b74b6 hits=95a58e58b6ec0b5a
+Dashboard+question: frame=432a50d3b07b74b6 hits=95a58e58b6ec0b5a
+Dashboard+menu: frame=432a50d3b07b74b6 hits=95a58e58b6ec0b5a
+Dashboard+restack: frame=432a50d3b07b74b6 hits=95a58e58b6ec0b5a
+Dashboard+github: frame=432a50d3b07b74b6 hits=c86e347cf0e7ac41
+Dashboard+card: frame=432a50d3b07b74b6 hits=c86e347cf0e7ac41
+Dashboard+context: frame=d184823c17b00e21 hits=67cf3fcc30601cd4
+Dashboard+sessions: frame=c5de2454d1ee4099 hits=b6827af996533550
+Dashboard+configuration: frame=644345f8e6340004 hits=b5bbd472b6f6a33a
+Dashboard+image: frame=432a50d3b07b74b6 hits=c86e347cf0e7ac41
+Dashboard+keys: frame=432a50d3b07b74b6 hits=95a58e58b6ec0b5a
+ChatWideProse scrolled: frame=77c262dd3beb2c81 hits=1b9197e7adad5e89
+ChatWideProse searching: frame=1878156c08a54641 hits=8ffb680bbd73ce96
+ChatWideProse selecting: frame=65c35adc812db9c3 hits=e70dadd8ee858bad
+ChatWideProse copied: frame=b3533a5d15c5aa11 hits=e70dadd8ee858bad
+ChangesWide@180x44: frame=a5e06566681b21b4 hits=647abd11ae4612da
+ChangesNarrow unwrapped: frame=97b96119f8d3d5c7 hits=2e91e74182f2fb24
+ChangesWide file: frame=ec5d04bac7bb817b hits=b2e6522aae48f021
+ChangesWide file cursor: frame=43687232efb2763a hits=db15cb8744e4dc43
+ChangesWide file unwrapped: frame=92a9aa6f5374967a hits=302671f7e8ff00e1
+review help@140x44: frame=428617f227d49508 hits=8ae093bf1b3273e9
+review help@100x30: frame=898d94b7806693c4 hits=1a3cbaaf7bfca34c
+review details@140x44: frame=a4fa909249cbb0ec hits=19e7de526ec99a4b
+review details@100x30: frame=362e590abc8d631a hits=f9cf7d081fd619f0
+review fix@140x44: frame=fae107772d17774d hits=19e7de526ec99a4b
+review fix@100x30: frame=6af157bd5b612837 hits=f9cf7d081fd619f0
+review draft@140x44: frame=ccce1afa106c3a74 hits=8ae093bf1b3273e9
+review draft@100x30: frame=b2bed935731cb4cc hits=1a3cbaaf7bfca34c
+review question@140x44: frame=631723b463bc4099 hits=8ae093bf1b3273e9
+review question@100x30: frame=e5ff3a71288b0c41 hits=1a3cbaaf7bfca34c
+review draft edit@140x44: frame=5511506804b5e532 hits=8ae093bf1b3273e9
+review draft edit@100x30: frame=2c62f8e974b14ee7 hits=1a3cbaaf7bfca34c
+review summary@140x44: frame=da734e57584ddfb8 hits=8ae093bf1b3273e9
+review summary@100x30: frame=4823968c89d0f920 hits=1a3cbaaf7bfca34c
+review finish everything@140x44: frame=cdd8022ed598254c hits=8ae093bf1b3273e9
+review finish everything@100x30: frame=e4ce8a02683324b3 hits=1a3cbaaf7bfca34c
+review picker@140x44: frame=172c52387bd3dd26 hits=8ae093bf1b3273e9
+review picker@100x30: frame=3c1e020dadb9e76b hits=1a3cbaaf7bfca34c
+GuidedReviewReady wrapped: frame=72f07b972dc3f461 hits=4db7b021001dbf9b
+GuidedReviewSplit wrapped: frame=6cfb74a4b9f725b3 hits=c41cb72278d20881
+GuidedReviewFindings wrapped: frame=c0712a8b367ae7c9 hits=cad30a2c7e8631e2
+GuidedReviewFindings split: frame=1600a3e29c58ce6e hits=3cc3303606027c7d
+GuidedReviewFindings split wrapped: frame=01921286fbc49410 hits=2905d56be0ae5690
+login@100x30: frame=1caa02522105b0a4 hits=a895a5256637a28e
+login-subscription@100x30: frame=ef694fede886ac51 hits=f726fab8fa27bda4
+login-local@100x30: frame=9f7f55a18a26be81 hits=6a929597c8d01313
+login-method@100x30: frame=f3d5cf718f024828 hits=cdeca890e2ddbda8
+login-secret@100x30: frame=93e373c9a5ef33ea hits=e01391e8eabb81b7
+login-device@100x30: frame=b9422a98336a04d9 hits=4d9223c605379733
+login-failed@100x30: frame=24028618e34563c0 hits=e01391e8eabb81b7
+github@100x30: frame=9efdce9ea8e19946 hits=6cd23481489bc75f
+github-detail@100x30: frame=e93ee36292431b89 hits=fdddd886a074719c
+github-search@100x30: frame=f0013a173169883a hits=6cd23481489bc75f
+github-conversation@100x30: frame=87494ae0f06403f0 hits=d521c87b2a8c2758
+github-draft@100x30: frame=fd2f936dce2124f4 hits=53387d8ea7545a31
+github-issue@100x30: frame=d5d92c27f8b71359 hits=6cd23481489bc75f
+github-pulls@100x30: frame=27e2e3e761449adf hits=6cd23481489bc75f
+github-merged@100x30: frame=6c6e8e35d3d75855 hits=9b221cc2229b6cac
+mention-files-query@100x30: frame=fc2b648a057dab8f hits=499bd968f2a7ae27
+mention-files-status@100x30: frame=d49ef5ef45b1600f hits=62826b68e0dd516c
+mention-skills@100x30: frame=d3900df873bf8f70 hits=b9a51a44483c9a68
+mention-mcp@100x30: frame=b1c9d8084676115c hits=90581666b7cb77b6
+mention-jira@100x30: frame=60fe180e5c34cea6 hits=b9a51a44483c9a68
+mention-github@100x30: frame=fec9b3fb7bad2760 hits=99ab91a7553cce7b
+mention-github-signed-out@100x30: frame=9f2861cc71304387 hits=391fcefdb7cdd7db
+login@64x20: frame=e8227a337231897b hits=a91dc5980726b9e6
+login-subscription@64x20: frame=9145a202126051c3 hits=ceaddedc664104f7
+login-local@64x20: frame=077a9aadfb05b493 hits=ade2968c9528091e
+login-method@64x20: frame=a540be98c2a9246e hits=71b6a6f83aec5bd6
+login-secret@64x20: frame=f2abdb2b76626c3f hits=cbb397d12b1a5f04
+login-device@64x20: frame=3bd521c2fdf29e98 hits=b70e90327c7cd50e
+login-failed@64x20: frame=5850ab999b9207c9 hits=cbb397d12b1a5f04
+github@64x20: frame=c01b28e636ed0b08 hits=e47d3ee8a4853cce
+github-detail@64x20: frame=f6fc8c3a7589ec7f hits=40d42c1ad7486372
+github-search@64x20: frame=bf54a18251a5f1bc hits=35e6e82098cfea93
+github-conversation@64x20: frame=607f574122662cd4 hits=7d81cdafc3ca837a
+github-draft@64x20: frame=9f872a0cba44eb2f hits=a0238cd8e7dd77a2
+github-issue@64x20: frame=9eacc95431f2d2b5 hits=255c0fb5eea74f3c
+github-pulls@64x20: frame=8e2c5615859167c6 hits=35e6e82098cfea93
+github-merged@64x20: frame=f9dc5abc6bb2e996 hits=5325cded5b1d6c9e
+mention-files-query@64x20: frame=419c41adeaff912f hits=a132010bb5e9d053
+mention-files-status@64x20: frame=80b38a9a6b6a97a7 hits=ca13c9d9f5aa5351
+mention-skills@64x20: frame=b57d410ff3631e07 hits=359f37dd99bdb06f
+mention-mcp@64x20: frame=b7c7d59625eb0444 hits=0a53c9cf361e91ca
+mention-jira@64x20: frame=f5a1bb47eead9069 hits=359f37dd99bdb06f
+mention-github@64x20: frame=ac1c5ff6fb420aa2 hits=3f8b72bd899b4248
+mention-github-signed-out@64x20: frame=c42c0a6408a0beed hits=02af64511597e95c
+find-results@140x40: frame=e1fe845894a23206 hits=a265988f5e7eeec7
+find-results@80x36: frame=6fd0fcacbe995a9d hits=5904ffa62a3ab063
+find-results@64x20: frame=3e47cc47edf6e589 hits=9b18fb073674fd12
+review-find@140x40: frame=06a1622f8e77e79b hits=f29df1ed5a0249ea

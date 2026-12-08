@@ -79,6 +79,7 @@ fn kinds(frames: &[Event]) -> Vec<&'static str> {
             Event::ContextUsage { .. } => "context_usage",
             Event::PermissionRequested { .. } => "permission_requested",
             Event::TurnStarted => "turn_started",
+            Event::TurnRunning { .. } => "turn_running",
             Event::CompactionStarted { .. } => "compaction_started",
             _ => "other",
         })
@@ -194,9 +195,60 @@ fn a_joiner_mid_turn_hears_the_turn_started() {
     let mut snapshot = Snapshot::new("session-1".into());
     snapshot.observe(&Event::TurnStarted);
     snapshot.observe(&committed("first"));
-    assert_eq!(kinds(&snapshot.frames()), ["turn_started"]);
+    assert_eq!(kinds(&snapshot.frames()), ["turn_started", "turn_running"]);
     snapshot.observe(&Event::TurnEnded { reason: luxe_core::event::StopReason::EndTurn });
     assert!(snapshot.frames().is_empty());
+}
+
+/// How long the turn has run, at a join `at` after it started, with `prompts` as `(asked, closed)`
+/// offsets in seconds.
+fn running_after(at: u64, prompts: &[(u64, Option<u64>)]) -> Vec<Event> {
+    let start = std::time::Instant::now();
+    let after = |secs: u64| start + std::time::Duration::from_secs(secs);
+    let mut snapshot = Snapshot::new("session-1".into());
+    snapshot.observe_at(&Event::TurnStarted, start);
+    let mut events: Vec<(u64, Event)> = Vec::new();
+    for (asked, closed) in prompts {
+        let id = PermissionRequestId::new();
+        events.push((*asked, permission_asked(&id)));
+        if let Some(closed) = closed {
+            events.push((*closed, Event::PromptClosed { id: id.as_str().into() }));
+        }
+    }
+    events.sort_by_key(|(secs, _)| *secs);
+    for (secs, event) in events {
+        snapshot.observe_at(&event, after(secs));
+    }
+    snapshot.frames_at(after(at))
+}
+
+fn elapsed_of(frames: &[Event]) -> Option<u64> {
+    frames.iter().find_map(|frame| match frame {
+        Event::TurnRunning { elapsed_ms } => Some(*elapsed_ms),
+        _ => None,
+    })
+}
+
+/// A joiner hears how long the turn has run, so its timer reads what the TUI's does. Breaks if the
+/// catch-up drops `turn_running`, which leaves a phone counting from when it joined.
+#[test]
+fn a_joiner_hears_how_long_the_turn_has_run() {
+    let frames = running_after(150, &[]);
+    assert_eq!(kinds(&frames), ["turn_started", "turn_running"]);
+    assert_eq!(elapsed_of(&frames), Some(150_000));
+    // Pinned here, as the phone app reads it, since `tests/event_serialization.rs` is full
+    let wire = serde_json::to_string(&frames[1]).expect("serializes");
+    assert_eq!(wire, r#"{"kind":"turn_running","content":{"elapsed_ms":150000}}"#);
+}
+
+/// Waiting on a person isn't running time, finished or still open, as in the TUI's timer. Breaks if
+/// a closed wait is counted, or an open one, or a wait ends while another prompt still waits.
+#[test]
+fn the_turns_time_leaves_out_waiting_on_a_person() {
+    assert_eq!(elapsed_of(&running_after(60, &[(10, Some(40))])), Some(30_000), "a closed wait");
+    assert_eq!(elapsed_of(&running_after(70, &[(10, None)])), Some(10_000), "an open wait");
+    let overlapping = [(10, Some(20)), (15, Some(40))];
+    assert_eq!(elapsed_of(&running_after(60, &overlapping)), Some(30_000), "until the last closes");
 }
 
 /// A joiner while a summary is written is told it's being written; one after it ends isn't.
@@ -208,12 +260,12 @@ fn a_joiner_mid_compaction_hears_it_started() {
     let mut snapshot = Snapshot::new("session-1".into());
     snapshot.observe(&Event::TurnStarted);
     snapshot.observe(&Event::CompactionStarted { tokens_before: 1000 });
-    assert_eq!(kinds(&snapshot.frames()), ["turn_started", "compaction_started"]);
+    assert_eq!(kinds(&snapshot.frames()), ["turn_started", "turn_running", "compaction_started"]);
     snapshot.observe(&Event::CompactionDone { tokens_before: 1000, tokens_after: 10 });
-    assert_eq!(kinds(&snapshot.frames()), ["turn_started"]);
+    assert_eq!(kinds(&snapshot.frames()), ["turn_started", "turn_running"]);
     snapshot.observe(&Event::CompactionStarted { tokens_before: 1000 });
     snapshot.observe(&Event::CompactionStopped);
-    assert_eq!(kinds(&snapshot.frames()), ["turn_started"]);
+    assert_eq!(kinds(&snapshot.frames()), ["turn_started", "turn_running"]);
 }
 
 /// A prompt someone answered isn't put in front of the next joiner.

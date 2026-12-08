@@ -1,5 +1,5 @@
-//! Setup — the four questions a first run, and `luxe init`, ask: a look, a provider, the tools,
-//! and the start screen.
+//! Setup — the five questions a first run, and `luxe init`, ask: a look, the icons the font can
+//! draw, a provider, the tools, and the start screen.
 //!
 //! A stage of the Configuration surface rather than a surface of its own, because the provider
 //! step *is* that surface's job: its sign-in rows open the same login wizard, drawn in the same
@@ -9,10 +9,13 @@
 //!
 //! Keys in, a [`ConfigOutcome`] out, like the rest of the surface; the app writes the file.
 
+mod icons;
 pub(super) mod render;
 
 use crossterm::event::{KeyCode, KeyEvent};
-use luxe_core::config::{Config, DashboardSetting, DashboardStyle};
+use icons::IconsStep;
+use luxe_core::config::{Config, DashboardSetting, DashboardStyle, GlyphStyle};
+use luxe_core::font_setup::{InstalledFont, TerminalHint};
 use luxe_core::tool_catalog::CatalogTool;
 
 use super::{ConfigChoice, ConfigOutcome};
@@ -30,17 +33,19 @@ pub enum SetupMode {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Step {
     Theme,
+    Icons,
     Provider,
     Tools,
     Start,
 }
 
 impl Step {
-    const ALL: [Self; 4] = [Self::Theme, Self::Provider, Self::Tools, Self::Start];
+    const ALL: [Self; 5] = [Self::Theme, Self::Icons, Self::Provider, Self::Tools, Self::Start];
 
     fn label(self) -> &'static str {
         match self {
             Self::Theme => "Theme",
+            Self::Icons => "Icons",
             Self::Provider => "Provider",
             Self::Tools => "Tools",
             Self::Start => "Start",
@@ -106,6 +111,10 @@ pub struct SetupChoices {
     pub disabled_tools: Vec<String>,
     /// The start screen
     pub start: StartScreen,
+    /// The icons the reader said they see, or `None` to leave `glyphs` as it is
+    pub glyphs: Option<GlyphStyle>,
+    /// Whether the brand marks showed, or `None` to leave `brand_icons` as it is
+    pub brand_icons: Option<bool>,
 }
 
 /// The setup flow's state.
@@ -122,6 +131,7 @@ pub struct SetupState {
     desktop: Option<String>,
     /// The provider step's rows: three ways to sign in, then on
     provider: usize,
+    icons: IconsStep,
     tools: Vec<(&'static CatalogTool, bool)>,
     tool: usize,
     start: usize,
@@ -163,6 +173,10 @@ impl SetupState {
             .iter()
             .position(|start| *start == StartScreen::of(config))
             .unwrap_or(0);
+        let detected_all = matches!(
+            crate::glyphs::tier(),
+            crate::glyphs::GlyphTier::Nerd | crate::glyphs::GlyphTier::NerdWide
+        ) && crate::glyphs::brands();
         Self {
             mode,
             step: Step::Theme,
@@ -170,6 +184,7 @@ impl SetupState {
             theme,
             opened_with: active,
             provider: 0,
+            icons: IconsStep::open(config, detected_all),
             tools,
             tool: 0,
             start,
@@ -200,9 +215,17 @@ impl SetupState {
         &self.opened_with
     }
 
+    /// A font install the Icons step asked for has finished.
+    pub fn font_installed(&mut self, outcome: Result<InstalledFont, String>, hint: TerminalHint) {
+        self.icons.installed(outcome, hint);
+    }
+
     /// What has been chosen so far.
     pub fn choices(&self) -> SetupChoices {
+        let (glyphs, brand_icons) = self.icons.choice();
         SetupChoices {
+            glyphs,
+            brand_icons,
             theme: self.themes.get(self.theme).cloned().flatten(),
             disabled_tools: self
                 .tools
@@ -250,6 +273,7 @@ impl SetupState {
                 self.theme = index;
                 return ConfigOutcome::PreviewTheme(self.previewed_theme());
             }
+            Step::Icons => self.icons.select(index),
             Step::Provider if index <= SIGN_IN.len() => self.provider = index,
             Step::Tools if index < self.tools.len() => self.tool = index,
             Step::Start if index < StartScreen::ALL.len() => self.start = index,
@@ -273,6 +297,7 @@ impl SetupState {
     pub(crate) fn step_list(&self) -> (usize, usize) {
         match self.step {
             Step::Theme => (self.theme, self.themes.len()),
+            Step::Icons => self.icons.list(),
             Step::Provider => (self.provider, SIGN_IN.len() + 1),
             Step::Tools => (self.tool, self.tools.len()),
             Step::Start => (self.start, StartScreen::ALL.len()),
@@ -284,13 +309,11 @@ impl SetupState {
         self.select(cursor.saturating_add_signed(delta).min(rows.saturating_sub(1)))
     }
 
-    /// Enter: the provider step's sign-in rows open the wizard; everywhere else, on to the next
-    /// step, and from the last one, done.
+    /// Enter: the provider step's sign-in rows open the wizard and the icons step's install row
+    /// starts the install; everywhere else, on to the next step, and from the last one, done.
     fn advance(&mut self, configured: bool) -> ConfigOutcome {
-        if self.step == Step::Provider {
-            if let Some(choice) = SIGN_IN.get(self.provider) {
-                return choice.scope().map_or(ConfigOutcome::Consumed, ConfigOutcome::SignIn);
-            }
+        if let Some(outcome) = self.row_action() {
+            return outcome;
         }
         match Step::ALL.get(self.step.index() + 1) {
             Some(next) => {
@@ -304,6 +327,17 @@ impl SetupState {
             None => ConfigOutcome::FinishSetup(self.choices()),
         }
     }
+
+    /// What the row under the cursor does instead of moving on, if anything.
+    fn row_action(&mut self) -> Option<ConfigOutcome> {
+        match self.step {
+            Step::Icons => self.icons.activate(),
+            Step::Provider => SIGN_IN.get(self.provider).map(|choice| {
+                choice.scope().map_or(ConfigOutcome::Consumed, ConfigOutcome::SignIn)
+            }),
+            _ => None,
+        }
+    }
 }
 
 /// The scope a provider row signs in to, for the renderer and the tests.
@@ -312,133 +346,4 @@ pub(super) fn sign_in_rows() -> &'static [ConfigChoice] {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
-mod tests {
-    use super::*;
-    use crossterm::event::KeyModifiers;
-    use luxe_core::auth::LoginScope;
-
-    fn key(code: KeyCode) -> KeyEvent {
-        KeyEvent::new(code, KeyModifiers::NONE)
-    }
-
-    fn themes() -> Vec<String> {
-        vec!["luxe".into(), "nord".into(), "gruvbox".into()]
-    }
-
-    fn fresh(desktop: Option<&str>) -> SetupState {
-        SetupState::open(
-            SetupMode::FirstRun,
-            &Config::default(),
-            themes(),
-            desktop.map(str::to_string),
-            "luxe".into(),
-        )
-    }
-
-    /// Moving through the themes repaints the screen in each, and the one chosen is what is
-    /// written; following the desktop is a choice to write nothing.
-    #[test]
-    fn the_theme_step_previews_as_it_moves_and_records_the_choice() {
-        let mut setup = fresh(Some("tokyo-night"));
-        assert_eq!(setup.choices().theme, None, "the desktop leads when there is one");
-        assert_eq!(setup.previewed_theme(), "tokyo-night");
-        assert_eq!(
-            setup.on_key(&key(KeyCode::Down), false),
-            ConfigOutcome::PreviewTheme("luxe".into())
-        );
-        setup.on_key(&key(KeyCode::Down), false);
-        assert_eq!(setup.choices().theme.as_deref(), Some("nord"));
-
-        let plain = fresh(None);
-        assert_eq!(plain.choices().theme.as_deref(), Some("luxe"), "no desktop: luxe's own");
-    }
-
-    #[test]
-    fn enter_walks_the_steps_and_the_last_one_finishes() {
-        let mut setup = fresh(None);
-        setup.on_key(&key(KeyCode::Enter), true);
-        assert_eq!(setup.step(), Step::Provider);
-        // Past the sign-in rows to "continue"
-        for _ in 0..3 {
-            setup.on_key(&key(KeyCode::Down), true);
-        }
-        setup.on_key(&key(KeyCode::Enter), true);
-        assert_eq!(setup.step(), Step::Tools);
-        setup.on_key(&key(KeyCode::Enter), true);
-        assert_eq!(setup.step(), Step::Start);
-        match setup.on_key(&key(KeyCode::Enter), true) {
-            ConfigOutcome::FinishSetup(choices) => {
-                assert_eq!(choices.start, StartScreen::Launcher);
-                assert!(choices.disabled_tools.is_empty(), "every tool stays on by default");
-            }
-            other => panic!("expected the end of setup, got {other:?}"),
-        }
-    }
-
-    /// The sign-in rows are the Configuration surface's own, so each opens the wizard on the list
-    /// it names.
-    #[test]
-    fn the_provider_step_signs_in_through_the_surfaces_own_wizard() {
-        let mut setup = fresh(None);
-        setup.on_key(&key(KeyCode::Enter), false);
-        assert_eq!(
-            setup.on_key(&key(KeyCode::Enter), false),
-            ConfigOutcome::SignIn(LoginScope::Subscription)
-        );
-        setup.on_key(&key(KeyCode::Down), false);
-        assert_eq!(
-            setup.on_key(&key(KeyCode::Enter), false),
-            ConfigOutcome::SignIn(LoginScope::ApiKey)
-        );
-    }
-
-    /// A credential found in the environment means the provider step can be passed with Enter.
-    #[test]
-    fn with_a_provider_already_answering_enter_moves_past_the_provider_step() {
-        let mut setup = fresh(None);
-        setup.on_key(&key(KeyCode::Enter), true);
-        assert_eq!(setup.step(), Step::Provider);
-        setup.on_key(&key(KeyCode::Enter), true);
-        assert_eq!(setup.step(), Step::Tools);
-    }
-
-    #[test]
-    fn space_turns_a_tool_off_and_the_choice_names_it() {
-        let mut setup = fresh(None);
-        setup.on_key(&key(KeyCode::Enter), true);
-        for _ in 0..3 {
-            setup.on_key(&key(KeyCode::Down), true);
-        }
-        setup.on_key(&key(KeyCode::Enter), true);
-        assert_eq!(setup.step(), Step::Tools);
-        setup.on_key(&key(KeyCode::Char(' ')), true);
-        let first = luxe_core::tool_catalog::toggleable()[0].name;
-        assert_eq!(setup.choices().disabled_tools, vec![first.to_string()]);
-    }
-
-    /// Re-running `luxe init` opens on what the file already says, so finishing without touching
-    /// anything changes nothing.
-    #[test]
-    fn every_answer_starts_from_the_config_in_force() {
-        let config: Config = serde_json::from_str(
-            r#"{"theme":"gruvbox","tools":{"disabled":["debug"]},"dashboard":{"style":"minimal"}}"#,
-        )
-        .unwrap();
-        let setup = SetupState::open(SetupMode::Init, &config, themes(), None, "gruvbox".into());
-        let choices = setup.choices();
-        assert_eq!(choices.theme.as_deref(), Some("gruvbox"));
-        assert_eq!(choices.disabled_tools, vec!["debug".to_string()]);
-        assert_eq!(choices.start, StartScreen::Minimal);
-    }
-
-    #[test]
-    fn s_skips_from_anywhere_and_esc_steps_back_until_it_leaves() {
-        let mut setup = fresh(None);
-        assert_eq!(setup.on_key(&key(KeyCode::Char('s')), false), ConfigOutcome::SkipSetup);
-        setup.on_key(&key(KeyCode::Enter), false);
-        assert_eq!(setup.on_key(&key(KeyCode::Esc), false), ConfigOutcome::Consumed);
-        assert_eq!(setup.step(), Step::Theme);
-        assert_eq!(setup.on_key(&key(KeyCode::Esc), false), ConfigOutcome::SkipSetup);
-    }
-}
+mod tests;

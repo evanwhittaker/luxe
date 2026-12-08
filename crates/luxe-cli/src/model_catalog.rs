@@ -224,7 +224,7 @@ fn signed_in_providers() -> std::collections::HashMap<String, Vec<String>> {
 /// Two things models.dev can't express. GitHub Copilot's *plan* decides which models an account may
 /// use, and the login recorded that list. `openai-codex` borrows OpenAI's catalog for metadata but
 /// is a different product from the API: the ChatGPT-account backend refuses `gpt-5.3-codex`
-/// ("not supported when using Codex with a ChatGPT account") while serving `gpt-5.6-sol` and
+/// ("not supported when using Codex with a ChatGPT account") while serving `gpt-6.2-sol` and
 /// friends, so the catalog names exactly what it serves rather than guessing from the id.
 fn offers_model(provider: &str, model_id: &str, credential_models: &[String]) -> bool {
     // What the account itself reported always wins — it is the most specific truth available.

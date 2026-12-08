@@ -80,6 +80,7 @@ impl App {
             ConfigOutcome::PreviewTheme(_) => {}
             ConfigOutcome::FinishSetup(choices) => self.finish_setup(choices),
             ConfigOutcome::SkipSetup => self.skip_setup(),
+            ConfigOutcome::InstallFont => self.outbox.font_install = true,
             // The editor handoff leaves the TUI, so the surface's owner drives it.
             ConfigOutcome::EditFile(_) | ConfigOutcome::Consumed => {}
         }

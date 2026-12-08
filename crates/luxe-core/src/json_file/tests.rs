@@ -153,6 +153,9 @@ fn a_fresh_lock_makes_a_writer_time_out_rather_than_corrupt() {
 /// Not `touch`: `touch -d @<epoch>` is a GNU extension BSD rejects. Not `std` either, because
 /// the lock is a *directory*, and opening one to set its times needs `FILE_FLAG_BACKUP_SEMANTICS`
 /// on Windows, so it has to work there or the test it serves asserts that nothing happens.
+/// `filetime` deprecates this call from Rust 1.99 in favor of `std::fs::set_times`, which the 1.90
+/// floor doesn't have.
+#[allow(deprecated)]
 fn backdate(path: &Path, by: Duration) {
     let when = filetime::FileTime::from_system_time(SystemTime::now() - by);
     filetime::set_file_mtime(path, when).expect("set mtime");

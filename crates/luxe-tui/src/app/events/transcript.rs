@@ -106,9 +106,9 @@ fn load_session(app: &mut App, session_id: String, messages: Vec<SessionMessage>
     // leaves every one of them in its memory.
     app.images.clear();
     app.convo.clear();
-    // The running cost is a property of the session, so a different one starts its own tally.
+    // The running cost and the window's fill belong to the session: a different one starts its own
     if switching {
-        app.status.reset_session_cost();
+        app.status.reset_session_figures();
     }
 
     for entry in messages {

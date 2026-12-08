@@ -86,10 +86,11 @@ luxe join           # the one running in this folder
 luxe join 5898d57b  # one by the start of its id, or by its luxe's process id
 ```
 
-After `ready` comes the session so far: `session_loaded` with the transcript, the latest
-`state_changed`, `session_usage` and `workspace_updated`, a `tool_activity_updated` for each call
-of a turn in flight, and any `permission_requested` or `question_asked` still waiting. Then the
-live events, the same ones the interface gets.
+After `ready` comes the session so far: `session_loaded` with the transcript, `turn_started` and
+`turn_running` if a turn is under way, the latest `state_changed`, `session_usage` and
+`workspace_updated`, a `tool_activity_updated` for each call of a turn in flight, and any
+`permission_requested` or `question_asked` still waiting. Then the live events, the same ones the
+interface gets.
 
 A joined client is a guest in someone else's session:
 
@@ -267,6 +268,7 @@ There are around sixty. These are the ones a front end is built on:
 | `permission_requested` | **Answer it** with `respond_permission`, or the turn waits. If `always_patterns` is empty, offer only `once` and `reject`. |
 | `question_asked` | **Answer it** with `answer_question` |
 | `turn_started` | A turn began, from any client. It comes before the turn's message is saved, and `turn_ended` always follows. A client joining mid-turn gets it as part of catching up. |
+| `turn_running` | Only for a client joining mid-turn, right after its `turn_started`: `elapsed_ms` is how long the turn has run, leaving out time spent waiting on an answer, so the client's timer agrees with the TUI's |
 | `turn_ended` | The turn finished; `reason` says why |
 | `provider_retrying` | The provider failed before answering, and luxe is trying again |
 | `state_changed` | Model, thinking level, mode, and whether a turn is running |

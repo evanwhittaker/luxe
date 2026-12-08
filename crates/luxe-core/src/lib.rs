@@ -26,6 +26,7 @@ pub mod event;
 pub mod external_work;
 pub mod fetched;
 pub mod file_diff;
+pub mod font_setup;
 pub mod formatter;
 pub mod fs_atomic;
 pub mod github;

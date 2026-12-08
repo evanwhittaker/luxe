@@ -63,6 +63,10 @@ pub struct Config {
     pub banner_animation: Option<bool>,
     /// How much glyph fidelity the TUI asks for. `None` = use default (`auto`).
     pub glyphs: Option<GlyphStyle>,
+    /// Draw the OpenAI, Claude and Copilot marks, which only Nerd Fonts 3.5 and later have. `None`
+    /// = ask fontconfig, which only answers on Linux; setup writes `true` once the reader has seen
+    /// them drawn.
+    pub brand_icons: Option<bool>,
     /// How inline images are drawn. `None` = use default (`auto`).
     pub images: Option<ImageStyle>,
     /// Send a desktop notification, through the terminal, when something needs the reader while it

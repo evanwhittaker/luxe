@@ -55,6 +55,8 @@ pub(super) fn render_content(
             .constraints([Constraint::Length(narration_height), Constraint::Min(1)])
             .split(area);
         frame.render_widget(Paragraph::new(lines), split[0]);
+        let story = (Rect { height: split[0].height.saturating_sub(1), ..split[0] }, 0);
+        super::publish_pane(frame, app, story, crate::mouse::ScreenArea::ReviewNarration);
         // A thin rule marks where the story ends and its evidence begins.
         frame.render_widget(
             Paragraph::new(Line::from(Span::styled(

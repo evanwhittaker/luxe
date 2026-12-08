@@ -6,9 +6,10 @@
 
 import { useEffect, useState } from "preact/hooks";
 import { html } from "./html.js";
-import { ModeButton } from "./status.js";
+import { ModeButton, turnElapsed } from "./status.js";
 
 /** @import { Frame } from "./connection.js" */
+/** @import { TurnClock } from "./status.js" */
 /** @typedef {{ glyph: string, ramp: "trail" | "rail", step: number }} Cell */
 
 /** Cells across, as `ACTIVITY_BAR_WIDTH`. */
@@ -26,28 +27,27 @@ const TRACK = "▏";
 
 /**
  * The mode, then the bar and the elapsed time while a turn runs.
- * @param {{ mode: string, busy: boolean, started: number, send: (frame: Frame) => boolean }} props
+ * @param {{ mode: string, busy: boolean, clock: TurnClock, send: (frame: Frame) => boolean }} props
  */
-export function ActivityRow({ mode, busy, started, send }) {
+export function ActivityRow({ mode, busy, clock, send }) {
   if (!mode && !busy) return null;
   return html`<div class=${`activity-row mode-${mode || "build"}`}>
     ${mode ? html`<${ModeButton} mode=${mode} send=${send} />` : null}
-    ${busy ? html`<${Activity} started=${started} plan=${mode === "plan"} />` : null}
+    ${busy ? html`<${Activity} clock=${clock} plan=${mode === "plan"} />` : null}
   </div>`;
 }
 
-/** @param {{ started: number, plan: boolean }} props */
-function Activity({ started, plan }) {
+/** @param {{ clock: TurnClock, plan: boolean }} props */
+function Activity({ clock, plan }) {
   const now = useTicking();
   const [shown] = useState(() => Date.now());
-  // the later of the two: a start left from an earlier turn is older than the bar, and a turn that
-  // follows straight on from the last keeps the bar up but restarts the count
-  const from = Math.max(started, shown);
-  const cells = activityCells(Math.floor((now - from) / TICK_MS), BAR_CELLS, SHADES);
+  // a session whose luxe predates `turn_started` gives no start, so the bar counts from appearing
+  const ran = turnElapsed(clock, now) ?? now - shown;
+  const cells = activityCells(Math.floor((now - shown) / TICK_MS), BAR_CELLS, SHADES);
   // one still label, since a live region would read the clock out every second
   return html`<span class="activity" role="img" aria-label="Working">
     <span class="activity-bar" aria-hidden="true">${cells.map((cell) => html`<span style=${shadeStyle(cell, plan)}>${cell.glyph}</span>`)}</span>
-    <span class="elapsed">${elapsedCompact(now - from)}</span>
+    <span class="elapsed">${elapsedCompact(ran)}</span>
   </span>`;
 }
 

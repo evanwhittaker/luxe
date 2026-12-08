@@ -50,52 +50,75 @@ impl SetupState {
         if inner.height < 6 {
             return;
         }
-        f.render_widget(Paragraph::new(self.stepper(theme)), Rect { height: 1, ..inner });
+        f.render_widget(
+            Paragraph::new(self.stepper(theme, inner.width)),
+            Rect { height: 1, ..inner },
+        );
         let body = Rect { y: inner.y + 2, height: inner.height - 2, ..inner };
         match self.step {
             Step::Theme => self.render_themes(f, body, theme, hit),
+            Step::Icons => self.icons.render(f, body, theme, hit),
             Step::Provider => self.render_provider(f, body, theme, hit, configured),
             Step::Tools => self.render_tools(f, body, theme, hit),
             Step::Start => self.render_start(f, body, theme, hit),
         }
     }
 
-    /// `✓ Theme ── 2 Provider ── 3 Tools ── 4 Start`, each step cut into a slab: the ones behind
-    /// on the raised step, the one here on the accent, the rest on the idle surface.
-    fn stepper(&self, theme: &ThemeStyles) -> Line<'static> {
-        let canvas = theme.background.bg.unwrap_or(theme.slab.canvas);
+    /// `✓ Theme ── 2 Icons ── 3 Provider ── 4 Tools ── 5 Start`, each step cut into a slab: the ones
+    /// behind on the raised step, the one here on the accent, the rest on the idle surface. Too
+    /// wide for `width`, only the step here keeps its name.
+    pub(super) fn stepper(&self, theme: &ThemeStyles, width: u16) -> Line<'static> {
+        let full = self.stepper_line(theme, true);
+        if full.width() <= usize::from(width) {
+            return full;
+        }
+        self.stepper_line(theme, false)
+    }
+
+    fn stepper_line(&self, theme: &ThemeStyles, every_name: bool) -> Line<'static> {
         let mut spans = Vec::new();
         for (index, step) in Step::ALL.iter().enumerate() {
             if index > 0 {
                 spans.push(Span::styled(" ── ", theme.border_muted));
             }
-            let here = self.step.index();
-            let (surface, style, mark) = match index.cmp(&here) {
-                std::cmp::Ordering::Less => {
-                    (theme.slab.at(Depth::Raised), theme.text, Mark::Yes.glyph().to_string())
-                }
-                std::cmp::Ordering::Equal => (
-                    theme.slab.at(Depth::Hero),
-                    Style::new().fg(theme.slab.ink).add_modifier(Modifier::BOLD),
-                    (index + 1).to_string(),
-                ),
-                std::cmp::Ordering::Greater => {
-                    (theme.slab.idle[0], theme.muted, (index + 1).to_string())
-                }
-            };
-            spans.extend(slab(
-                [Span::styled(format!("{mark} {}", step.label()), style)],
-                surface,
-                canvas,
-                Style::new(),
-            ));
+            let named = every_name || index == self.step.index();
+            spans.extend(self.step_slab(index, named.then(|| step.label()), theme));
         }
         Line::from(spans)
+    }
+
+    /// One step's slab: its mark, and its name when there's room.
+    fn step_slab(
+        &self,
+        index: usize,
+        name: Option<&str>,
+        theme: &ThemeStyles,
+    ) -> Vec<Span<'static>> {
+        let canvas = theme.background.bg.unwrap_or(theme.slab.canvas);
+        let (surface, style, mark) = match index.cmp(&self.step.index()) {
+            std::cmp::Ordering::Less => {
+                (theme.slab.at(Depth::Raised), theme.text, Mark::Yes.glyph().to_string())
+            }
+            std::cmp::Ordering::Equal => (
+                theme.slab.at(Depth::Hero),
+                Style::new().fg(theme.slab.ink).add_modifier(Modifier::BOLD),
+                (index + 1).to_string(),
+            ),
+            std::cmp::Ordering::Greater => {
+                (theme.slab.idle[0], theme.muted, (index + 1).to_string())
+            }
+        };
+        let text = match name {
+            Some(name) => format!("{mark} {name}"),
+            None => mark,
+        };
+        slab([Span::styled(text, style)], surface, canvas, Style::new()).into_iter().collect()
     }
 
     fn hint(&self) -> &'static str {
         match self.step {
             Step::Theme => "↑/↓ preview · enter use this one · s skip setup",
+            Step::Icons => "enter choose · ↑/↓ move · ← back · s skip setup",
             Step::Provider => "enter open · ↑/↓ choose · ← back · s skip setup",
             Step::Tools => "space turn on or off · enter continue · ← back · s skip setup",
             Step::Start => "enter finish · ↑/↓ choose · ← back · s skip setup",

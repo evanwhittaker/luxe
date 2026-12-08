@@ -273,7 +273,7 @@ pub(crate) fn reload_config(app: &mut App, repo_root: &std::path::Path) {
     app.theme_styles = ThemeStyles::from_resolved(&resolved, &theme_name);
     app.dock.configured = dock_mode;
     app.dock.position = new_config.dock.position();
-    crate::glyphs::resolve_vocabulary(new_config.glyphs());
+    crate::glyphs::resolve_vocabulary(new_config.glyphs(), new_config.brand_icons);
     app.statusline_state.configured = new_config.statusline.visibility();
     app.guided_review_workspace.word_wrap = new_config.diff.word_wrap();
     app.guided_review_workspace.layout = new_config.diff.layout();

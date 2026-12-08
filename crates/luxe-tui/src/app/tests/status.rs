@@ -314,7 +314,7 @@ fn session_totals_are_adopted_from_the_engine_not_derived() {
     });
     assert_eq!(status.session_cost_label().as_deref(), Some("$0.61"));
 
-    status.reset_session_cost();
+    status.reset_session_figures();
     assert_eq!(status.session_cost_label(), None, "loading another session starts a fresh tally");
 }
 

@@ -22,6 +22,9 @@ pub(in crate::app) fn open_tab(app: &mut App, strip: TabStrip, index: usize) {
         TabStrip::Picker(OverlayList::Mention) => super::flyout::open_mention_tab(app, index),
         TabStrip::Picker(OverlayList::Find) => crate::app::find::open_tab(app, index),
         TabStrip::Picker(_) => {}
+        TabStrip::GithubVerdict => {
+            crate::app::messages::github_post::choose_verdict(app, index);
+        }
     }
 }
 

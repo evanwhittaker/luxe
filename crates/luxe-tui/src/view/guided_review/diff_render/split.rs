@@ -128,6 +128,26 @@ pub(super) fn render_split_file_diff(
     let mut lines = drawn.lines;
     append_end_of_reading(&mut lines, app, review, (&groups, drawn_end), area.height);
     frame.render_widget(Paragraph::new(lines), area);
+    publish_split_columns(frame, app, area, &layout);
+}
+
+/// Makes each column selectable on its own, so a drag down the new code never picks up the old
+/// code drawn beside it.
+fn publish_split_columns(
+    frame: &mut Frame,
+    app: &App,
+    area: Rect,
+    layout: &crate::view::diff_lines::SplitLayout<'_>,
+) {
+    use crate::mouse::ScreenArea;
+    let cells = |count: usize| u16::try_from(count).unwrap_or(u16::MAX);
+    let old_x = area.x.saturating_add(cells(ACTIVE_BAR_WIDTH));
+    let old = Rect { x: old_x, width: cells(layout.side), ..area };
+    let new_x = old.right().saturating_add(cells(crate::view::diff_lines::SPLIT_DIVIDER_CELLS));
+    let new = Rect { x: new_x, width: area.right().saturating_sub(new_x), ..area };
+    let gutter = layout.continuation();
+    super::super::publish_pane(frame, app, (old, gutter), ScreenArea::ReviewDiffOld);
+    super::super::publish_pane(frame, app, (new, gutter), ScreenArea::ReviewDiffNew);
 }
 
 /// A split window laid out from one top row, before anything is published or drawn.

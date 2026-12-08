@@ -5,6 +5,8 @@
 pub struct PointerState {
     /// Active transcript text selection (mouse drag), in rendered-line coordinates
     pub selection: Option<crate::app::ConversationSelection>,
+    /// Active selection over the cells a review pane or GitHub dialog drew
+    pub(crate) screen: Option<crate::screen_text::ScreenSelection>,
     /// Surface a mouse drag is currently selecting on, if a button is down
     pub selection_drag: Option<crate::mouse::TextSurface>,
     /// The last left press, so the next one can tell a chained multi-click from a fresh one

@@ -42,6 +42,26 @@ impl App {
         }
     }
 
+    /// A font install the Icons step asked for has finished. Setup may have been left meanwhile,
+    /// and the font is installed all the same, so then the conversation says so.
+    pub(crate) fn font_installed(
+        &mut self,
+        outcome: Result<luxe_core::font_setup::InstalledFont, String>,
+    ) {
+        let hint = luxe_core::font_setup::terminal_hint(&|name| std::env::var(name).ok());
+        let setup = self.overlays.configuration.as_mut().and_then(|c| c.setup_mut());
+        if let Some(setup) = setup {
+            return setup.font_installed(outcome, hint);
+        }
+        let said = match outcome {
+            Ok(font) => {
+                format!("Installed the Nerd Font in {}. {}.", font.folder.display(), hint.setting)
+            }
+            Err(error) => format!("The Nerd Font wasn't installed: {error}"),
+        };
+        self.push_convo(ConvoBlock::System(said));
+    }
+
     /// Write what setup gathered, and go where finishing goes: the start screen on a first run,
     /// out of luxe under `luxe init`.
     pub(crate) fn finish_setup(&mut self, choices: SetupChoices) {
@@ -111,6 +131,7 @@ fn write_choices(choices: &SetupChoices) -> Result<(), ConfigWriteError> {
         true => Config::unset_global(&["tools", "disabled"])?,
         false => Config::set_global(&["tools", "disabled"], choices.disabled_tools.clone().into())?,
     };
+    write_icons(choices)?;
     match choices.start.setting() {
         None => Config::unset_global(&["dashboard"])?,
         Some(setting) => Config::set_global(
@@ -118,5 +139,18 @@ fn write_choices(choices: &SetupChoices) -> Result<(), ConfigWriteError> {
             serde_json::to_value(setting).unwrap_or(serde_json::Value::Bool(true)),
         )?,
     };
+    Ok(())
+}
+
+/// The Icons step's answer, written only when the reader gave one: an install alone says nothing
+/// about what they see, and a hand-set `glyphs` stays as it was.
+fn write_icons(choices: &SetupChoices) -> Result<(), ConfigWriteError> {
+    if let Some(glyphs) = choices.glyphs {
+        let name = serde_json::to_value(glyphs).unwrap_or(serde_json::Value::Null);
+        Config::set_global(&["glyphs"], name)?;
+    }
+    if let Some(brands) = choices.brand_icons {
+        Config::set_global(&["brand_icons"], brands.into())?;
+    }
     Ok(())
 }

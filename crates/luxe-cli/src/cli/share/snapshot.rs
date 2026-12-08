@@ -3,7 +3,8 @@
 //! A joiner opens on the same frames a resume would show: the transcript so far, whether a turn is
 //! running and a summary being written, then the latest state, usage and workspace, the tool cards
 //! of a turn still running, and any prompt still waiting for an answer. Text a reply has already
-//! streamed is not replayed; it arrives whole once the message commits.
+//! streamed is not replayed; it arrives whole once the message commits. A turn under way comes with
+//! how long it has run, so a joiner's timer agrees with the TUI's rather than starting at the join.
 
 use super::super::rpc::SharedTranscript;
 use luxe_core::custom_dock::DockAnswer;
@@ -11,14 +12,15 @@ use luxe_core::event::SessionMessage;
 use luxe_core::Event;
 use std::mem::discriminant;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 /// The session as a client joining now should first see it.
 pub(super) struct Snapshot {
     session_id: String,
     /// Shared with the joiners being sent it, so a join costs a reference, not a copy
     transcript: Arc<Vec<SessionMessage>>,
-    /// Whether a turn has started and not yet ended
-    turning: bool,
+    /// The turn started and not yet ended, timed
+    turn: Option<TurnClock>,
     /// The start of a summary still being written, which can take a minute with nothing streaming
     compacting: Option<Event>,
     /// The newest event of each kind where only the newest matters
@@ -35,7 +37,7 @@ impl Snapshot {
         Self {
             session_id,
             transcript: Arc::default(),
-            turning: false,
+            turn: None,
             compacting: None,
             latest: Vec::new(),
             activity: Vec::new(),
@@ -55,6 +57,12 @@ impl Snapshot {
 
     /// Fold one event in.
     pub(super) fn observe(&mut self, event: &Event) {
+        self.observe_at(event, Instant::now());
+    }
+
+    /// [`Self::observe`], at `now`.
+    pub(super) fn observe_at(&mut self, event: &Event, now: Instant) {
+        self.time_turn(event, now);
         match event {
             Event::SessionLoaded { session_id, messages } => self.load(session_id, messages),
             Event::MessageCommitted { entry_id, message, .. } => {
@@ -76,7 +84,7 @@ impl Snapshot {
                 self.waiting.push(event.clone());
             }
             Event::PromptClosed { id } => self.waiting.retain(|prompt| prompt_id(prompt) != id),
-            Event::TurnStarted => self.turning = true,
+            Event::TurnStarted => self.turn = Some(TurnClock::starting(now)),
             Event::TurnEnded { .. } => self.end_turn(),
             Event::CompactionStarted { .. } => self.compacting = Some(event.clone()),
             Event::CompactionDone { .. } | Event::CompactionStopped => self.compacting = None,
@@ -94,10 +102,14 @@ impl Snapshot {
 
     /// The frames that bring a new client up to now after the transcript, oldest first.
     pub(super) fn frames(&self) -> Vec<Event> {
-        self.turning
-            .then_some(Event::TurnStarted)
-            .into_iter()
-            .chain(self.compacting.clone())
+        self.frames_at(Instant::now())
+    }
+
+    /// [`Self::frames`], at `now`.
+    pub(super) fn frames_at(&self, now: Instant) -> Vec<Event> {
+        let turn = self.turn.as_ref().map(|clock| clock.running(now));
+        let turn = turn.map(|running| [Event::TurnStarted, running]).into_iter().flatten();
+        turn.chain(self.compacting.clone())
             .chain(self.latest.iter().cloned())
             .chain(self.activity.iter().cloned())
             .chain(self.waiting.iter().cloned())
@@ -112,9 +124,25 @@ impl Snapshot {
         self.end_turn();
     }
 
+    /// Stop the turn's clock while a prompt waits on a person, and start it again when the last
+    /// one closes, before the event changes what's waiting.
+    fn time_turn(&mut self, event: &Event, now: Instant) {
+        let Some(clock) = self.turn.as_mut() else { return };
+        match event {
+            Event::PermissionRequested { .. } | Event::QuestionAsked { .. } => clock.hold(now),
+            Event::PromptClosed { id } => {
+                let still_waiting = self.waiting.iter().any(|prompt| prompt_id(prompt) != id);
+                if !still_waiting {
+                    clock.release(now);
+                }
+            }
+            _ => {}
+        }
+    }
+
     /// Nothing of a finished turn is still running or waiting.
     fn end_turn(&mut self) {
-        self.turning = false;
+        self.turn = None;
         self.activity.clear();
         self.waiting.clear();
     }
@@ -123,6 +151,40 @@ impl Snapshot {
     fn track_activity(&mut self, call_id: &str, event: &Event) {
         self.activity.retain(|kept| activity_call(kept) != Some(call_id));
         self.activity.push(event.clone());
+    }
+}
+
+/// A turn's running time, counted the way the TUI counts it: time spent waiting on a person's
+/// answer is left out.
+struct TurnClock {
+    started: Instant,
+    /// Waiting already over
+    waited: Duration,
+    /// When the wait under way began
+    waiting_since: Option<Instant>,
+}
+
+impl TurnClock {
+    fn starting(now: Instant) -> Self {
+        Self { started: now, waited: Duration::ZERO, waiting_since: None }
+    }
+
+    fn hold(&mut self, now: Instant) {
+        self.waiting_since.get_or_insert(now);
+    }
+
+    fn release(&mut self, now: Instant) {
+        if let Some(since) = self.waiting_since.take() {
+            self.waited += now.saturating_duration_since(since);
+        }
+    }
+
+    /// The `TurnRunning` a joiner gets at `now`.
+    fn running(&self, now: Instant) -> Event {
+        let open =
+            self.waiting_since.map_or(Duration::ZERO, |since| now.saturating_duration_since(since));
+        let ran = now.saturating_duration_since(self.started).saturating_sub(self.waited + open);
+        Event::TurnRunning { elapsed_ms: u64::try_from(ran.as_millis()).unwrap_or(u64::MAX) }
     }
 }
 

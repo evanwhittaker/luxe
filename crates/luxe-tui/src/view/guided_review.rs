@@ -34,6 +34,7 @@ use thread_answers::render_thread_answers;
 
 use crate::app::App;
 use crate::guided_review::{GuidedReviewLoadState, ReviewSourcePickerState};
+use crate::mouse::ScreenArea;
 pub(super) use footer::chord;
 use footer::{footer_hint_line, footer_spans, publish_footer_regions, resolve_footer};
 use load::{render_body, render_minimum_size, source_label};
@@ -182,6 +183,7 @@ fn render_ready_columns(
             .constraints([Constraint::Length(context_height), Constraint::Min(1)])
             .split(surface);
         render_medium_context(frame, panes[0], app, review);
+        publish_pane(frame, app, (panes[0], 0), ScreenArea::ReviewGuide);
         render_content(frame, panes[1], app, review, false);
         app.hit.borrow_mut().push_scroll(panes[1], crate::mouse::ScrollRegionId::ReviewDiff);
     } else {
@@ -192,6 +194,7 @@ fn render_ready_columns(
             .split(surface);
         if header_height > 0 {
             render_narrow_context(frame, panes[0], app, review);
+            publish_pane(frame, app, (panes[0], 0), ScreenArea::ReviewGuide);
         }
         render_content(frame, panes[1], app, review, false);
         app.hit.borrow_mut().push_scroll(panes[1], crate::mouse::ScrollRegionId::ReviewDiff);
@@ -219,6 +222,17 @@ fn review_modal_open(app: &App) -> bool {
         || app.guided_review_workspace.pull_request_opening.is_some()
         || app.guided_review_workspace.pull_request_fix.is_some()
         || app.guided_review_workspace.stack_opening.is_some()
+}
+
+/// Makes text a review pane just drew into `rect` selectable, with `gutter` columns of line
+/// numbers down its left. Not while a window is drawn over the panes: a press on its blank parts
+/// would select the text hidden under it.
+fn publish_pane(frame: &mut Frame, app: &App, (rect, gutter): (Rect, usize), area: ScreenArea) {
+    if review_modal_open(app) || app.guided_review_workspace.findings_visible {
+        return;
+    }
+    let gutter = u16::try_from(gutter).unwrap_or(u16::MAX);
+    crate::screen_text::publish_with_gutter(frame.buffer_mut(), app, (rect, gutter), area);
 }
 
 /// Draws the shortcut row under its rule at the bottom of `footer_band`, and publishes each

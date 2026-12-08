@@ -95,6 +95,23 @@ pub(super) fn move_verdict(app: &mut App, forward: bool) {
     post.move_verdict(forward);
 }
 
+/// Picks the verdict drawn at `index` among the dialog's tabs, the way a click on it asks. Holds
+/// the same lines as the keys: nothing while a post is on its way or a summary is being written,
+/// and a reason for a verdict GitHub won't take.
+pub(in crate::app) fn choose_verdict(app: &mut App, index: usize) {
+    let Some(verdict) = GithubPost::ALL_VERDICTS.get(index).copied() else { return };
+    let workspace = &mut app.guided_review_workspace;
+    if workspace.finding_draft.is_some() {
+        return;
+    }
+    let Some(post) = workspace.github_post.as_mut().filter(|post| !post.posting) else { return };
+    if !post.verdicts().contains(&verdict) {
+        app.status.flash_toast(OWN_PULL_REQUEST_VERDICTS);
+        return;
+    }
+    post.verdict = verdict;
+}
+
 /// Posts what the preview shows, or asks GitHub again when reading the pull request failed.
 pub(super) fn confirm(app: &mut App) {
     let Some(post) = app.guided_review_workspace.github_post.as_ref() else {

@@ -56,13 +56,19 @@ pub(crate) struct PreparedPost {
 }
 
 impl GithubPost {
+    /// Every verdict, in the order the dialog draws them as tabs.
+    pub(crate) const ALL_VERDICTS: [luxe_core::github::ReviewEvent; 3] = [
+        luxe_core::github::ReviewEvent::Comment,
+        luxe_core::github::ReviewEvent::Approve,
+        luxe_core::github::ReviewEvent::RequestChanges,
+    ];
+
     /// The verdicts GitHub will take from this reader, in the order the dialog lists them.
     pub(crate) fn verdicts(&self) -> &'static [luxe_core::github::ReviewEvent] {
-        use luxe_core::github::ReviewEvent;
         if self.prepared.as_ref().is_some_and(|prepared| prepared.own_pull_request) {
-            &[ReviewEvent::Comment]
+            &Self::ALL_VERDICTS[..1]
         } else {
-            &[ReviewEvent::Comment, ReviewEvent::Approve, ReviewEvent::RequestChanges]
+            &Self::ALL_VERDICTS
         }
     }
 

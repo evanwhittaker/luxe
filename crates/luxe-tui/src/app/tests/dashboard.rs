@@ -499,6 +499,8 @@ async fn finishing_setup_writes_the_answers_and_skipping_writes_nothing_but_the_
             theme: Some("nord".into()),
             disabled_tools: vec!["debug".into()],
             start: crate::configuration::StartScreen::Minimal,
+            glyphs: Some(luxe_core::config::GlyphStyle::Nerd),
+            brand_icons: Some(true),
         },
     ));
     let written: serde_json::Value =
@@ -506,6 +508,8 @@ async fn finishing_setup_writes_the_answers_and_skipping_writes_nothing_but_the_
     assert_eq!(written["theme"], "nord");
     assert_eq!(written["tools"]["disabled"], serde_json::json!(["debug"]));
     assert_eq!(written["dashboard"], serde_json::json!({ "style": "minimal" }));
+    assert_eq!(written["glyphs"], "nerd", "the icons the reader saw");
+    assert_eq!(written["brand_icons"], true, "and the brand marks with them");
     assert!(app.should_quit, "under luxe init, finishing leaves");
 }
 
@@ -605,4 +609,37 @@ fn the_session_picker_routes_by_worktree_too() {
     app.open_picked_session("w".into());
     assert!(app.outbox.resume.is_none());
     assert!(matches!(rx.try_recv(), Ok(Action::LoadSession(id)) if id == "w"), "same worktree");
+}
+
+/// Setup's icons step draws the brand marks at their Nerd Font codepoints even while the tier is
+/// plain, Enter on the install row parks an install for the loop, and the answer shows the setting
+/// that uses the font. Breaks if the sample follows the active tier (it would only ever show what
+/// already works), or the install's answer never reaches the step.
+#[test]
+fn the_icons_step_installs_a_font_and_says_how_to_use_it() {
+    use crate::fixture::{seeded_app, FixtureScenario};
+    use ratatui::{backend::TestBackend, Terminal};
+    crate::glyphs::set_tier(crate::glyphs::GlyphTier::Unicode);
+    let mut app = seeded_app("luxe", FixtureScenario::Setup).expect("the fixture");
+    let draw = |app: &mut App| {
+        let mut terminal = Terminal::new(TestBackend::new(120, 40)).expect("terminal");
+        terminal.draw(|frame| crate::view::render(frame, app)).expect("draws");
+        let buffer = terminal.backend().buffer();
+        let width = usize::from(buffer.area.width);
+        let rows = buffer.content.chunks(width);
+        rows.map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>() + "\n")
+            .collect::<String>()
+    };
+    let enter = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
+    app.update(Msg::Key(enter));
+    let screen = draw(&mut app);
+    assert!(screen.contains("\u{ec81} OpenAI") && screen.contains("\u{ec82} Claude"), "{screen}");
+
+    app.update(Msg::Key(enter));
+    assert!(app.outbox.font_install, "the install row asks the loop for an install");
+    let font = luxe_core::font_setup::InstalledFont { folder: "/fonts".into(), files: vec![] };
+    app.update(Msg::FontInstalled(Ok(font)));
+    let screen = draw(&mut app);
+    assert!(screen.contains("Installed in /fonts"), "{screen}");
+    assert!(screen.contains("JetBrainsMono N"), "the setting names the font: {screen}");
 }

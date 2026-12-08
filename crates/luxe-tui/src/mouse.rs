@@ -6,75 +6,11 @@
 //! registry lives behind a `RefCell` on `App` so the many `&App` render helpers can publish without
 //! threading a `&mut` through the whole view layer.
 
+mod text;
+
 use ratatui::layout::Rect;
 
-use crate::selection::TextPoint;
-
-/// A surface whose rendered text can be selected with the mouse.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TextSurface {
-    /// The chat conversation transcript.
-    Conversation,
-    /// The prompt composer.
-    Composer,
-    /// The Changes pane's code: the File view, or one side of the diff.
-    Peek(PeekSide),
-}
-
-/// Which text of the Changes pane a selection runs through.
-///
-/// A side-by-side diff draws two files on one row, so a drag down the right column has to stay in
-/// the new file rather than pick up the deletions the left column shows beside it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PeekSide {
-    /// Every row: the File view, or the unified diff
-    Whole,
-    /// The old file, the left column of a side-by-side diff
-    Old,
-    /// The new file, the right column of a side-by-side diff
-    New,
-}
-
-/// A rendered transcript line's stable identity.
-///
-/// A selection recorded as a bare line index dies the moment the transcript reflows under it — a
-/// card opening, a token arriving — which is every interesting moment. Pinning each end to the item
-/// it landed in lets the next frame find it again wherever it moved to.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TextPin {
-    /// Transcript item the line belongs to.
-    pub item: crate::app::ConversationItemId,
-    /// Which of that item's rendered lines it is.
-    pub visual_line_within_item: usize,
-}
-
-/// A published text row: which surface drew it, which line it is, and where its first column sits.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TextRow {
-    /// Surface that published the row.
-    pub surface: TextSurface,
-    /// Line index within that surface's rendered lines.
-    pub line: usize,
-    /// Screen x of the row's first cell.
-    pub x: u16,
-    /// Column of the whole line the row's first cell shows: nonzero for the second and later rows
-    /// of a wrapped line, so a hit lands on the line's own column rather than the row's.
-    pub first_column: usize,
-    /// Stable identity of the row, for a surface that reflows under a live selection. The composer
-    /// has none: its selection is buffer offsets, which reflow cannot move.
-    pub pin: Option<TextPin>,
-}
-
-/// A cursor position resolved onto a text surface.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TextHit {
-    /// Surface the position belongs to.
-    pub surface: TextSurface,
-    /// Line + column within that surface.
-    pub point: TextPoint,
-    /// Stable identity of the hit line, when its surface publishes one.
-    pub pin: Option<TextPin>,
-}
+pub use text::{PeekSide, ScreenArea, ScreenRows, TextHit, TextPin, TextRow, TextSurface};
 
 /// A scrollable surface, resolved from the cursor position to route a wheel notch precisely.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -139,6 +75,8 @@ pub enum TabStrip {
     GithubDetail,
     /// A picker's sources, named by the list under them
     Picker(OverlayList),
+    /// The Post to GitHub dialog's verdicts: Comment, Approve and Request changes
+    GithubVerdict,
 }
 
 /// A clickable target, resolved from the cursor position to an action on left-click.
@@ -295,6 +233,9 @@ impl MouseTarget {
                 | Self::CodeBlockCopy(_)
                 | Self::OpenImage(_)
                 | Self::ConversationImage(_)
+                | Self::ReviewDiffRow(_)
+                | Self::ReviewGuideFile(_)
+                | Self::ReviewGuideChapter(_)
         )
     }
 }
@@ -383,6 +324,8 @@ pub struct HitRegions {
     scrolls: Vec<(Rect, ScrollRegionId)>,
     clicks: Vec<(Rect, MouseTarget)>,
     texts: Vec<(Rect, TextRow)>,
+    screens: Vec<(ScreenArea, ScreenRows)>,
+    marks: Vec<(Rect, ScreenArea)>,
 }
 
 impl HitRegions {
@@ -391,6 +334,8 @@ impl HitRegions {
         self.scrolls.clear();
         self.clicks.clear();
         self.texts.clear();
+        self.screens.clear();
+        self.marks.clear();
     }
 
     /// Records `rect` as the hit area for a scrollable `region`.
@@ -421,69 +366,6 @@ impl HitRegions {
     /// The clickable target under `(col, row)`, if any (topmost / last-pushed wins).
     pub fn at(&self, col: u16, row: u16) -> Option<&MouseTarget> {
         self.clicks.iter().rev().find(|(rect, _)| rect_contains(rect, col, row)).map(|(_, t)| t)
-    }
-
-    /// Records `rect` as one selectable text row.
-    pub fn push_text(&mut self, rect: Rect, row: TextRow) {
-        self.texts.push((rect, row));
-    }
-
-    /// The text position under `(col, row)`, if the cursor is over a selectable row.
-    pub fn text_at(&self, col: u16, row: u16) -> Option<TextHit> {
-        self.texts.iter().rev().find(|(rect, _)| rect_contains(rect, col, row)).map(|(_, text)| {
-            TextHit {
-                surface: text.surface,
-                point: TextPoint::new(
-                    text.line,
-                    text.first_column + usize::from(col.saturating_sub(text.x)),
-                ),
-                pin: text.pin.clone(),
-            }
-        })
-    }
-
-    /// The vertical span `(top, bottom)` of `surface`'s published rows, so a drag can tell
-    /// "pointer left the pane vertically" (scroll it) from "pointer is merely beside it".
-    pub fn text_span_y(&self, surface: TextSurface) -> Option<(u16, u16)> {
-        let mut span: Option<(u16, u16)> = None;
-        for (rect, _) in self.texts.iter().filter(|(_, text)| text.surface == surface) {
-            span = Some(match span {
-                Some((top, bottom)) => (top.min(rect.y), bottom.max(rect.bottom())),
-                None => (rect.y, rect.bottom()),
-            });
-        }
-        span
-    }
-
-    /// The position on `surface` nearest to `(col, row)`, used while dragging past its edges so a
-    /// selection keeps extending instead of freezing when the pointer leaves the pane.
-    pub fn nearest_text(&self, surface: TextSurface, col: u16, row: u16) -> Option<TextHit> {
-        let (rect, text) = self
-            .texts
-            .iter()
-            .filter(|(_, text)| text.surface == surface)
-            .min_by_key(|(rect, _)| vertical_distance(rect, row))?;
-        let column = if col >= rect.right() {
-            usize::from(rect.width)
-        } else {
-            usize::from(col.saturating_sub(text.x))
-        };
-        // Dragging below the surface should run to the end of the last row, not to its start.
-        let column =
-            if row >= rect.bottom() { usize::from(rect.width).max(column) } else { column };
-        let point = TextPoint::new(text.line, text.first_column + column);
-        Some(TextHit { surface, point, pin: text.pin.clone() })
-    }
-}
-
-/// How far `row` sits outside `rect` vertically (0 when inside).
-fn vertical_distance(rect: &Rect, row: u16) -> u16 {
-    if row < rect.y {
-        rect.y - row
-    } else if row >= rect.bottom() {
-        row - rect.bottom() + 1
-    } else {
-        0
     }
 }
 

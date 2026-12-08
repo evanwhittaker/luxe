@@ -20,11 +20,15 @@ static BRAILLE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::n
 /// One call, because there are two questions and they are asked at the same two moments — startup
 /// and `/reload`. Setting the tier and forgetting the sweep is the mistake this exists to make
 /// impossible.
-pub fn resolve_vocabulary(preference: GlyphStyle) {
+///
+/// `brand_icons` is the config's answer for the [`RECENT_BRANDS`]: `None` asks fontconfig, which
+/// can only say yes on Linux, so a reader elsewhere who has seen them drawn says so.
+pub fn resolve_vocabulary(preference: GlyphStyle, brand_icons: Option<bool>) {
     let tier = GlyphTier::resolve(preference);
     set_tier(tier);
     set_braille(braille_available());
-    set_brands(matches!(tier, GlyphTier::Nerd | GlyphTier::NerdWide) && brands_available());
+    let nerd = matches!(tier, GlyphTier::Nerd | GlyphTier::NerdWide);
+    set_brands(nerd && brand_icons.unwrap_or_else(brands_available));
 }
 
 /// Brand marks newer than the rest of the vocabulary: OpenAI's and Claude's arrived in Nerd Fonts
