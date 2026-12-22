@@ -149,8 +149,9 @@ mod running_commands {
     /// The interval a real run uses is the one that bounds it: `bash` and `test` call
     /// `run_captured`, which has no interval argument.
     ///
-    /// Breaks if `LIVE_INTERVAL` is lowered toward zero: a hundred lines in about a second would
-    /// come back as dozens of reports, where half a second allows two or three.
+    /// Breaks if `LIVE_INTERVAL` is lowered toward zero: a hundred lines would come back as dozens
+    /// of reports, where half a second allows about two a second. Judged as a rate, since the
+    /// command's hundred `sleep`s take a second here and six on a slow macOS runner.
     #[tokio::test]
     async fn the_default_interval_keeps_a_noisy_command_to_a_few_reports() {
         let (reports, took) = reports_from_a_noisy_command(|dir| async move {
@@ -162,6 +163,8 @@ mod running_commands {
         // at least once after the first look
         assert!(reports >= 2, "the card keeps up with the output: {reports} in {took:?}");
         assert!(reports <= most, "{reports} reports in {took:?}, at most {most}");
-        assert!(most <= 5, "a card isn't rewritten more than a few times a second: {most}");
+        // Less the first and last report, which come however short the run
+        let per_second = reports.saturating_sub(2) as f64 / took.as_secs_f64();
+        assert!(per_second <= 3.0, "a card is rewritten {per_second:.1} times a second");
     }
 }

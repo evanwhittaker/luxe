@@ -4,13 +4,14 @@ use super::*;
 use crate::formatter::FormatterSpec;
 use crate::text_files::EditorWrites;
 
-/// A formatter that fixes `a:i32` in place, standing in for rustfmt.
+/// A formatter that fixes `a:i32`, standing in for rustfmt. Through stdin, since `sed -i` takes
+/// a backup suffix on macOS and a script on Linux.
 fn fixing_registry() -> FormatterRegistry {
     let mut registry = FormatterRegistry::default();
     let spec = FormatterSpec {
         command: "sed".to_string(),
-        args: vec!["-i".to_string(), "s/a:i32/a: i32/".to_string()],
-        via_stdin: false,
+        args: vec!["s/a:i32/a: i32/".to_string()],
+        via_stdin: true,
     };
     registry.register("fixturefmt", spec);
     registry
