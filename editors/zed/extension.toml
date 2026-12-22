@@ -1,6 +1,6 @@
 id = "luxe"
 name = "luxe"
-version = "0.2.0"
+version = "0.2.1"
 schema_version = 1
 description = "luxe's theme for Zed, so the editor around the agent panel wears the same colors."
 authors = ["luxe"]

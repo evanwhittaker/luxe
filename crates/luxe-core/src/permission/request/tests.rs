@@ -4,6 +4,9 @@ use serde_json::json;
 mod ast_grep_apply;
 mod bash_segments;
 mod debug_launch;
+// creating a symbolic link on Windows needs developer mode or admin rights
+#[cfg(unix)]
+mod links;
 mod lsp_apply;
 mod search_roots;
 mod test_commands;

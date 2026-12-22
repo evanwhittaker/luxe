@@ -21,14 +21,15 @@
 //! likes it — it reaches the model as `//?/C:/project`, and a program handed it as a working
 //! directory may not parse it at all. So a canonical path is for *comparing and opening*, which
 //! [`contains`] and the filesystem both do correctly with the prefix still attached, and the
-//! spelling that reaches a reader comes from the path as it was configured. Strip the prefix only
-//! if a canonical path ever has to escape those two uses.
+//! spelling that reaches a reader comes from the path as it was configured. `real` is the one
+//! place a resolved path escapes those two uses, as the input a permission rule is matched against,
+//! so it strips the prefix and nothing else does.
 //!
 //! Logging is deliberately not a consumer of any of this: a `tracing` field is for the operator
 //! standing in front of the machine, and there the native spelling is the honest one.
 
 use std::ffi::OsStr;
-use std::path::{Component, Path, Prefix};
+use std::path::{Component, Path, PathBuf, Prefix};
 
 /// Render `path` as text, with forward slashes on every platform.
 ///
@@ -103,6 +104,35 @@ fn native_on(path: &str, windows: bool) -> std::borrow::Cow<'_, str> {
 /// (if unusual) name rather than normalize a separator.
 pub fn slashify(rendered: &str) -> String {
     slashify_on(rendered, cfg!(windows))
+}
+
+/// `path` as the filesystem resolves it: symbolic links followed and `..` settled through the
+/// longest part that exists, with the part that doesn't put back on the end, so a file about to be
+/// written resolves too. `None` only when no part of it exists, not even its root.
+///
+/// A Windows drive comes back as `C:\`, not the verbatim `\\?\C:\`, since the result is matched
+/// against rules written the ordinary way.
+pub(crate) fn real(path: &Path) -> Option<PathBuf> {
+    let mut existing = path;
+    loop {
+        if let Ok(resolved) = existing.canonicalize() {
+            let resolved = without_verbatim(resolved);
+            let rest = path.strip_prefix(existing).expect("an ancestor prefixes its own path");
+            // `join("")` would add a trailing separator
+            return Some(if rest.as_os_str().is_empty() { resolved } else { resolved.join(rest) });
+        }
+        existing = existing.parent()?;
+    }
+}
+
+/// `C:\dir` for a verbatim `\\?\C:\dir`; anything else, a UNC share included, as it is.
+fn without_verbatim(path: PathBuf) -> PathBuf {
+    let mut parts = path.components();
+    let Some(Component::Prefix(prefix)) = parts.next() else { return path };
+    let Prefix::VerbatimDisk(letter) = prefix.kind() else { return path };
+    let mut plain = PathBuf::from(format!("{}:\\", letter as char));
+    plain.extend(parts.filter(|part| !matches!(part, Component::RootDir)));
+    plain
 }
 
 /// Whether `path` is inside `root` (or is `root`), compared the way the platform compares filenames.
@@ -225,6 +255,40 @@ mod tests {
             !contains(&root, Path::new("home").join("dev").as_path()),
             "a parent is not inside"
         );
+    }
+
+    /// A file about to be written resolves through the folder it will land in. Breaks if the part
+    /// that doesn't exist is dropped, or comes back with a trailing separator.
+    #[test]
+    fn a_path_that_does_not_exist_yet_resolves_through_its_folder() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let folder = dir.path().canonicalize().expect("real temp dir");
+        let new = dir.path().join("sub").join("new.md");
+        assert_eq!(real(&new), Some(without_verbatim(folder.join("sub").join("new.md"))));
+        assert_eq!(real(dir.path()), Some(without_verbatim(folder)), "an existing path, whole");
+    }
+
+    /// Breaks if a link is taken at its word.
+    #[cfg(unix)]
+    #[test]
+    fn a_link_resolves_to_its_target() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        std::fs::write(dir.path().join("target.txt"), "t").expect("target");
+        std::os::unix::fs::symlink("target.txt", dir.path().join("link.txt")).expect("link");
+        let expected = dir.path().join("target.txt").canonicalize().expect("real");
+        assert_eq!(real(&dir.path().join("link.txt")), Some(expected));
+    }
+
+    /// A rule says `C:/Users/…`, never `//?/C:/Users/…`. Breaks if the verbatim prefix survives.
+    #[cfg(windows)]
+    #[test]
+    fn a_verbatim_drive_comes_back_plain() {
+        assert_eq!(
+            without_verbatim(PathBuf::from(r"\\?\C:\Users\dev\.ssh\id")),
+            PathBuf::from(r"C:\Users\dev\.ssh\id")
+        );
+        let share = PathBuf::from(r"\\?\UNC\server\share\a");
+        assert_eq!(without_verbatim(share.clone()), share, "a share is left alone");
     }
 
     /// Windows filesystems are case-insensitive, so a case-sensitive comparison reports the user's

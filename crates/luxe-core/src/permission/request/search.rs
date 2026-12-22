@@ -96,6 +96,7 @@ pub(super) fn root_checks(paths: &[String], root: &Path) -> Vec<Check> {
     let mut checks = Vec::new();
     for path in paths {
         checks.push(Check { permission: "read".into(), input: path.clone() });
+        checks.extend(super::links::target_checks("read", path, root));
         if is_external(path, root) {
             checks.push(Check {
                 permission: EXTERNAL_DIRECTORY.into(),
