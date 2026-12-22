@@ -240,7 +240,7 @@ A model goes by its ID everywhere luxe shows it, unless you give it a `name` in 
 | `LUXE_MODELS_DEV_REFRESH=0` | Never refresh; the built-in catalog still answers |
 | `LUXE_MODELS_DEV_URL` | Refresh from a mirror |
 | `LUXE_MODELS_DEV_PATH` | Keep the catalog in this file instead. The refresh writes there too, so pair it with `LUXE_MODELS_DEV_REFRESH=0` to pin a file of your own. |
-| `LUXE_MODELS_DEV_TTL` | Seconds between refreshes. 21600 by default. |
+| `LUXE_MODELS_DEV_TTL` | Seconds between refreshes. 21600 by default, and 60 at least. |
 
 ## Microsoft Foundry
 

@@ -1404,7 +1404,7 @@ A model goes by its ID everywhere luxe shows it, unless you give it a `name` in 
 | `LUXE_MODELS_DEV_REFRESH=0` | Never refresh; the built-in catalog still answers |
 | `LUXE_MODELS_DEV_URL` | Refresh from a mirror |
 | `LUXE_MODELS_DEV_PATH` | Keep the catalog in this file instead. The refresh writes there too, so pair it with `LUXE_MODELS_DEV_REFRESH=0` to pin a file of your own. |
-| `LUXE_MODELS_DEV_TTL` | Seconds between refreshes. 21600 by default. |
+| `LUXE_MODELS_DEV_TTL` | Seconds between refreshes. 21600 by default, and 60 at least. |
 
 ## Microsoft Foundry
 
@@ -1523,10 +1523,10 @@ UTF-8 is ignored, as if the variable were unset.
 
 | Variable | Default | Does |
 | --- | --- | --- |
-| `LUXE_MODELS_DEV_REFRESH` | | `0` never refreshes, and the built-in catalog still works. `1` refreshes at every start. Unset refreshes once the copy is older than `LUXE_MODELS_DEV_TTL`. |
+| `LUXE_MODELS_DEV_REFRESH` | | `0` never refreshes, and the built-in catalog still works. `1` refreshes at every start. Unset refreshes once the copy is older than `LUXE_MODELS_DEV_TTL`, at start and while luxe keeps running. |
 | `LUXE_MODELS_DEV_URL` | `https://models.dev/api.json` | Refresh from a mirror, as a full URL |
 | `LUXE_MODELS_DEV_PATH` | | Keep the catalog in this file. The refresh writes there too, so pair it with `LUXE_MODELS_DEV_REFRESH=0` to pin a file of your own. |
-| `LUXE_MODELS_DEV_TTL` | `21600` | Seconds between refreshes |
+| `LUXE_MODELS_DEV_TTL` | `21600` | Seconds between refreshes, 60 at least |
 
 ## Tools and turns
 
@@ -3740,7 +3740,8 @@ luxe models refresh --force                # update the model catalog now
 
 luxe ships with the [models.dev](https://models.dev) catalog built in and refreshes it in the
 background, so a model released after your copy of luxe still has the right context window and
-price.
+price. It checks again every six hours while it runs, so luxe in your editor or a session left
+open offers a new model the next time you open `/model` or start a thread.
 
 ## Thinking
 

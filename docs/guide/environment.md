@@ -38,10 +38,10 @@ UTF-8 is ignored, as if the variable were unset.
 
 | Variable | Default | Does |
 | --- | --- | --- |
-| `LUXE_MODELS_DEV_REFRESH` | | `0` never refreshes, and the built-in catalog still works. `1` refreshes at every start. Unset refreshes once the copy is older than `LUXE_MODELS_DEV_TTL`. |
+| `LUXE_MODELS_DEV_REFRESH` | | `0` never refreshes, and the built-in catalog still works. `1` refreshes at every start. Unset refreshes once the copy is older than `LUXE_MODELS_DEV_TTL`, at start and while luxe keeps running. |
 | `LUXE_MODELS_DEV_URL` | `https://models.dev/api.json` | Refresh from a mirror, as a full URL |
 | `LUXE_MODELS_DEV_PATH` | | Keep the catalog in this file. The refresh writes there too, so pair it with `LUXE_MODELS_DEV_REFRESH=0` to pin a file of your own. |
-| `LUXE_MODELS_DEV_TTL` | `21600` | Seconds between refreshes |
+| `LUXE_MODELS_DEV_TTL` | `21600` | Seconds between refreshes, 60 at least |
 
 ## Tools and turns
 

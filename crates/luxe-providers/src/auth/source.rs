@@ -246,6 +246,13 @@ impl StoreAuth {
         self
     }
 
+    /// Consult no environment variables, so a key the host exports can't change what a test sees.
+    #[cfg(test)]
+    pub(crate) fn without_ambient_env(mut self) -> Self {
+        self.env.clear();
+        self
+    }
+
     /// Override the header style, for a provider block that names one.
     pub fn with_key_style(mut self, style: Option<KeyStyle>) -> Self {
         if let Some(style) = style {

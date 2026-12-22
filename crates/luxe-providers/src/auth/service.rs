@@ -58,6 +58,14 @@ pub struct ProviderAuth {
     config: ConfigFile,
     /// Whether to make a verification request after storing an API key.
     verify: bool,
+    /// Reads an environment variable. Tests swap in an empty environment, so a key the host
+    /// happens to export can't change what they see.
+    env_var: fn(&str) -> Option<String>,
+}
+
+/// The process environment, as [`ProviderAuth`] reads it by default.
+fn process_env(name: &str) -> Option<String> {
+    std::env::var(name).ok()
 }
 
 impl Default for ProviderAuth {
@@ -69,12 +77,19 @@ impl Default for ProviderAuth {
 impl ProviderAuth {
     /// Use the default config locations.
     pub fn new() -> Self {
-        Self { store: AuthStore::default_path(), config: ConfigFile::default_path(), verify: true }
+        Self::with_paths(AuthStore::default_path(), ConfigFile::default_path())
     }
 
     /// Point at explicit files (tests, alternate profiles).
     pub fn with_paths(store: AuthStore, config: ConfigFile) -> Self {
-        Self { store, config, verify: true }
+        Self { store, config, verify: true, env_var: process_env }
+    }
+
+    /// Treat the environment as empty, so a test sees only the files it wrote.
+    #[cfg(test)]
+    pub(crate) fn without_ambient_env(mut self) -> Self {
+        self.env_var = |_| None;
+        self
     }
 
     /// Skip the post-login verification request (`--no-verify`, air-gapped setups).

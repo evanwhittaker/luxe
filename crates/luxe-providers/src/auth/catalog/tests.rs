@@ -76,7 +76,11 @@ fn models_dev_ids_exist_in_the_embedded_snapshot() {
 }
 
 /// A served rule is a promise: an explicit id the metadata catalog doesn't know would show up
-/// as a model with no context window, and a prefix nothing matches would empty the picker.
+/// as a model with no context window, and a prefix rule that serves nothing would empty the picker.
+///
+/// A single prefix may match nothing today. A family drops out of the catalog and comes back
+/// (Azure's Ministral), and keeping its prefix routes it right when it does; holding every prefix
+/// to today's catalog would fail the weekly snapshot refresh each time a family drops out.
 #[test]
 fn served_rules_match_real_models() {
     let snapshot = crate::catalog::snapshot();
@@ -103,10 +107,17 @@ fn served_rules_match_real_models() {
                     "{}: a rule with no prefixes says nothing",
                     descriptor.id
                 );
+                assert!(
+                    snapshot
+                        .provider_models(models_dev)
+                        .any(|(id, _)| descriptor.served_models.serves(id)),
+                    "{}: serves no models.dev '{models_dev}' model",
+                    descriptor.id
+                );
                 for prefix in prefixes {
                     assert!(
-                        snapshot.provider_models(models_dev).any(|(id, _)| id.starts_with(prefix)),
-                        "{}: no models.dev '{models_dev}' model starts with '{prefix}'",
+                        is_family_prefix(prefix),
+                        "{}: '{prefix}' isn't a lowercase family name ending in '-'",
                         descriptor.id
                     );
                 }
@@ -162,6 +173,14 @@ fn the_three_foundry_surfaces_partition_the_azure_catalog() {
     assert_eq!(served_by("my-own-deployment"), vec!["foundry-openai"]);
     assert_eq!(served_by("claude-something-new"), vec!["foundry-anthropic"]);
     assert_eq!(served_by("deepseek-v4-pro"), vec!["foundry-completions"]);
+}
+
+/// What a served prefix has to look like, now that it needn't match today's catalog: a
+/// lowercase family name and its dash, so `Mistral-` or `mistral` can't slip in unmatched.
+fn is_family_prefix(prefix: &str) -> bool {
+    let Some(family) = prefix.strip_suffix('-') else { return false };
+    !family.is_empty()
+        && family.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
 /// `FOUNDRY_NON_RESPONSES_PREFIXES` is a hand-written union because stable Rust cannot

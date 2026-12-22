@@ -604,7 +604,8 @@ fn a_hand_written_provider_block_counts_as_configured() {
     let service = ProviderAuth::with_paths(
         AuthStore::new(dir.path().join("auth.json")),
         ConfigFile::new(models),
-    );
+    )
+    .without_ambient_env();
 
     let anthropic = service.provider("anthropic").expect("in catalog");
     assert!(
@@ -632,6 +633,7 @@ fn a_connected_local_server_counts_as_configured() {
             AuthStore::new(dir.path().join("auth.json")),
             ConfigFile::new(models.to_path_buf()),
         )
+        .without_ambient_env()
     };
 
     // Nothing written yet: a keyless provider nobody has connected is still unconfigured.
@@ -685,7 +687,8 @@ fn the_legacy_nested_auth_file_still_counts_as_configured() {
     let service = ProviderAuth::with_paths(
         AuthStore::new(auth),
         ConfigFile::new(dir.path().join("models.json")),
-    );
+    )
+    .without_ambient_env();
     let openai = service.provider("openai").expect("in catalog");
     assert!(matches!(openai.status, CredentialStatus::Config(_)), "got {:?}", openai.status);
 }

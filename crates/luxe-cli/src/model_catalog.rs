@@ -235,10 +235,10 @@ fn offers_model(provider: &str, model_id: &str, credential_models: &[String]) ->
         .is_none_or(|descriptor| descriptor.served_models.serves(model_id))
 }
 
-/// Best-effort background refresh of the models.dev cache.
+/// Best-effort background refresh of the models.dev cache, for as long as the process runs.
 ///
-/// Skipped when the cache is current or `LUXE_MODELS_DEV_REFRESH=0`; forced by `=1`. Failures
-/// are logged and ignored — resolution always works from the snapshot regardless.
+/// Off with `LUXE_MODELS_DEV_REFRESH=0`; `=1` revalidates at once even when the cache is current.
+/// Failures are logged and ignored — resolution always works from the snapshot regardless.
 pub(crate) fn spawn_refresh() {
     let setting = std::env::var("LUXE_MODELS_DEV_REFRESH").ok();
     let normalized = setting.as_deref().map(|v| v.trim().to_ascii_lowercase());
@@ -246,24 +246,47 @@ pub(crate) fn spawn_refresh() {
         return;
     }
     let forced = matches!(normalized.as_deref(), Some("1" | "true" | "yes" | "on"));
-    let path = models_dev_cache_path();
-    if !forced && !cache_is_stale(&path) {
-        return;
-    }
-    tokio::spawn(async move {
-        if let Err(error) = refresh(&path).await {
-            // `warn`, not `info`: a silent refresh failure is how a stale catalog goes unnoticed.
-            tracing::warn!(%error, "models.dev refresh failed; using the cached/embedded catalog");
+    // A floor under the period, so `LUXE_MODELS_DEV_TTL=0` can't turn this into a busy loop
+    let period = ttl().max(MIN_RECHECK);
+    tokio::spawn(keep_fresh(models_dev_cache_path(), models_dev_url(), period, forced));
+}
+
+/// The shortest wait between two background checks of the cache.
+const MIN_RECHECK: Duration = Duration::from_secs(60);
+
+/// Revalidates the cache whenever it's older than `period`: at once (or regardless, when
+/// `forced`), then each `period` after. The editor's agent and a TUI left open run for days, and a
+/// check made only at start would hide every model released since.
+async fn keep_fresh(path: PathBuf, url: String, period: Duration, forced: bool) {
+    let mut due = forced || catalog::store::load_meta(&path).is_stale(period);
+    loop {
+        if due {
+            if let Err(error) = refresh_from(&path, &url).await {
+                // `warn`, not `info`: a silent refresh failure is how a stale catalog goes unnoticed
+                tracing::warn!(%error, "models.dev refresh failed; using the cached/embedded catalog");
+            }
         }
-    });
+        // Another luxe process may have refreshed the file, so the next read parses it again
+        invalidate_cached_catalog();
+        tokio::time::sleep(period).await;
+        due = catalog::store::load_meta(&path).is_stale(period);
+    }
+}
+
+/// models.dev's catalog address, or `LUXE_MODELS_DEV_URL` in its place.
+fn models_dev_url() -> String {
+    std::env::var("LUXE_MODELS_DEV_URL").unwrap_or_else(|_| catalog::MODELS_DEV_API_URL.into())
 }
 
 /// Revalidate the cache against models.dev, returning whether the catalog changed.
 pub(crate) async fn refresh(path: &std::path::Path) -> Result<bool, String> {
+    refresh_from(path, &models_dev_url()).await
+}
+
+/// [`refresh`] against the catalog at `url`.
+async fn refresh_from(path: &std::path::Path, url: &str) -> Result<bool, String> {
     let meta = catalog::store::load_meta(path);
-    let url =
-        std::env::var("LUXE_MODELS_DEV_URL").unwrap_or_else(|_| catalog::MODELS_DEV_API_URL.into());
-    match catalog::fetch(&url, meta.etag.as_deref()).await.map_err(|error| error.to_string())? {
+    match catalog::fetch(url, meta.etag.as_deref()).await.map_err(|error| error.to_string())? {
         catalog::Fetched::Unchanged => {
             catalog::store::touch(path, None).map_err(|error| error.to_string())?;
             tracing::debug!("models.dev catalog unchanged");
