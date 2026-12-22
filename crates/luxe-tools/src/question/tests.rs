@@ -13,6 +13,7 @@ fn test_context(tmp_dir: &std::path::Path) -> ToolContext {
         event_tx,
         hook_ctx: None,
         question_broker: None,
+        text_files: None,
     }
 }
 
@@ -69,6 +70,7 @@ async fn interactive_question_emits_event_and_awaits_the_brokered_answer() {
         event_tx,
         hook_ctx: None,
         question_broker: Some(broker.clone()),
+        text_files: None,
     };
 
     let tool = QuestionTool::new(QuestionConfig::default());
@@ -110,6 +112,7 @@ async fn several_answers_reach_the_model_as_a_list_a_card_can_read_back() {
         event_tx,
         hook_ctx: None,
         question_broker: Some(broker.clone()),
+        text_files: None,
     };
 
     let tool = QuestionTool::new(QuestionConfig::default());
@@ -141,6 +144,7 @@ async fn cancelled_question_reports_dismissal() {
         event_tx,
         hook_ctx: None,
         question_broker: Some(broker),
+        text_files: None,
     };
 
     let tool = QuestionTool::new(QuestionConfig::default());
@@ -168,6 +172,7 @@ async fn options_carry_a_rationale_and_a_recommendation_to_the_front_end() {
         event_tx,
         hook_ctx: None,
         question_broker: Some(broker.clone()),
+        text_files: None,
     };
 
     let tool = QuestionTool::new(QuestionConfig::default());

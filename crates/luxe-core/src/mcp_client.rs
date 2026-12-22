@@ -6,6 +6,9 @@
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
+mod env_vars;
+pub use env_vars::{expand_env, expand_env_with_bare};
+
 /// When an MCP server's process/connection is started and stopped.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -94,6 +97,20 @@ pub struct McpServerConfig {
     /// or written to, a file — a config cannot vouch for itself.
     #[serde(skip)]
     pub declared_by_user: bool,
+    /// Handed over by an editor for one session (ACP's `mcpServers`), so its `env` and `headers`
+    /// are the real values, used as written. Never read from, or written to, a file.
+    #[serde(skip)]
+    pub from_editor: bool,
+}
+
+impl McpServerConfig {
+    /// An `env` or `headers` value as the server gets it: `${VAR}` expanded unless an editor sent it.
+    pub fn resolved_value(&self, written: &str) -> String {
+        match self.from_editor {
+            true => written.to_string(),
+            false => expand_env(written),
+        }
+    }
 }
 
 /// Authentication for an HTTP MCP server. Stdio servers ignore it.
@@ -278,61 +295,6 @@ pub struct McpToolResult {
 
 /// The MCP protocol version luxe speaks, on both transports and the OAuth probe.
 pub const MCP_PROTOCOL_VERSION: &str = "2025-06-18";
-
-/// Expands `${VAR}` and `$env:VAR` from the environment, left to right, whichever marker comes
-/// first; what a variable held is never read again. An unset variable becomes empty, with a
-/// warning naming it, so a half-configured header degrades rather than sending the literal.
-pub fn expand_env(input: &str) -> String {
-    expand(input, false)
-}
-
-/// [`expand_env`], and a bare `$NAME` as well — left as written when unset, since a key may hold
-/// a `$` of its own. What `models.json` values take.
-pub fn expand_env_with_bare(input: &str) -> String {
-    expand(input, true)
-}
-
-fn expand(input: &str, bare: bool) -> String {
-    let name_end = |text: &str| {
-        text.find(|c: char| !c.is_ascii_alphanumeric() && c != '_').unwrap_or(text.len())
-    };
-    let mut out = String::with_capacity(input.len());
-    let mut rest = input;
-    while let Some(at) = rest.find('$') {
-        out.push_str(&rest[..at]);
-        let marker = &rest[at..];
-        let (name, skip, keep_unset) = if let Some(body) = marker.strip_prefix("${") {
-            match body.find('}') {
-                Some(end) => (&body[..end], end + 3, false),
-                None => ("", 0, true),
-            }
-        } else if let Some(body) = marker.strip_prefix("$env:") {
-            let end = name_end(body);
-            (&body[..end], end + 5, false)
-        } else if bare && marker[1..].starts_with(|c: char| c.is_alphabetic() || c == '_') {
-            let end = name_end(&marker[1..]);
-            (&marker[1..=end], end + 1, true)
-        } else {
-            ("", 0, true)
-        };
-        if skip == 0 {
-            out.push('$');
-            rest = &marker[1..];
-            continue;
-        }
-        match std::env::var(name) {
-            Ok(value) => out.push_str(&value),
-            Err(_) if keep_unset => out.push_str(&marker[..skip]),
-            Err(_) => tracing::warn!(
-                variable = name,
-                "a configured variable is not set; it expands to nothing"
-            ),
-        }
-        rest = &marker[skip..];
-    }
-    out.push_str(rest);
-    out
-}
 
 /// Whether `name` — a server id, or a tool's name — is safe to put in front of the model and the
 /// reader as it is: `[A-Za-z0-9._-]`, 1 to 64 characters.

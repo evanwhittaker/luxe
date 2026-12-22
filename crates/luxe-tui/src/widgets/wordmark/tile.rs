@@ -1,8 +1,8 @@
 //! Tile — the mark's square tile as a bitmap, for a phone's home screen.
 //!
-//! The same tile `examples/wordmark_svg.rs` writes as the website's favicon, from the same art: a
-//! plate with the L on it, fit by height inside a sixteenth of padding and centered across. A home
-//! screen takes only bitmaps, so this one is drawn to pixels at the size asked for.
+//! The same tile `examples/wordmark_svg/main.rs` writes as the website's favicon, from the same
+//! art: a plate with the L on it, fit by height inside a sixteenth of padding and centered across. A
+//! home screen takes only bitmaps, so this one is drawn to pixels at the size asked for.
 
 use super::Wordmark;
 use image::{ImageFormat, Rgb, RgbImage};

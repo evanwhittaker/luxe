@@ -9,6 +9,8 @@ group: "Extend"
 line. Use it to build an editor plugin, a dashboard, a CI adapter, or a whole new front end, in any
 language.
 
+For Zed's agent panel, which speaks the Agent Client Protocol instead, see [luxe in Zed](zed.md).
+
 ```bash
 luxe --rpc        # takes the usual flags: --model, --permission-mode, -c, --resume
 luxe --rpc --github-writes   # also lets your client publish to GitHub
@@ -77,7 +79,7 @@ what you do not recognize.
 ## Join a running session
 
 A session open in the interface can be joined while you keep using it, and so can one a `luxe --rpc`
-client started. `luxe join` connects to it and speaks this protocol on stdin and stdout, so the
+client started, or a thread in [Zed's agent panel](zed.md). `luxe join` connects to it and speaks this protocol on stdin and stdout, so the
 client above works with `["luxe", "join"]` in place of `["luxe", "--rpc"]`.
 
 ```bash
@@ -277,6 +279,7 @@ There are around sixty. These are the ones a front end is built on:
 | `turn_usage`, `session_usage`, `plan_usage` | Cost per call, for the session, and what a subscription has left |
 | `context_usage`, `context_composition` | How full the context window is, and with what |
 | `compaction_started`, `compaction_done`, `compaction_stopped` | A summary of the conversation is being written, on request or mid-turn. It can take a minute. It always ends in `compaction_done` (with `tokens_after`) or `compaction_stopped` (failed or cancelled). |
+| `command_finished` | `compact_now`, `request_context_composition` or `new_session` ran to its end, after whatever it came to (a result, a notice or an error). None of them is a turn, so there is no `turn_ended` for them. |
 | `workspace_updated` | The project, Git changes, todos and tools: what the dock shows |
 | `dock_section` | What a [custom dock section](interface.md#your-own-sections)'s program printed: `name`, `rows`, and `failure` when a run drew nothing new. On a failure, keep the last rows. |
 | `statusline_module` | The same for a [custom statusline module](appearance.md#your-own-modules). A client with a bar draws the first row. |

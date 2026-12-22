@@ -82,7 +82,8 @@ Afterward, `o` opens it in the browser, and the session remembers it for `luxe -
 ## Browse GitHub
 
 `/github` lists this repository's pull requests and issues, with the one under the cursor shown
-beside the list. Each tab is a GitHub search:
+beside the list. `luxe github` starts luxe on this view and quits when you close it; see
+[a Zed task](zed.md#luxes-own-screens-as-tasks). Each tab is a GitHub search:
 
 | Tab | Lists |
 | --- | --- |

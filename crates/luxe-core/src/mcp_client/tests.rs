@@ -207,3 +207,17 @@ fn a_bare_name_expands_only_when_asked_and_set() {
     assert_eq!(expand_env_with_bare("pa$sword_UNSET_XYZ"), "pa$sword_UNSET_XYZ");
     std::env::remove_var("LUXE_EXPAND_TEST_B");
 }
+
+/// A file's server has `${VAR}` filled from luxe's environment; an editor's is used as written.
+///
+/// The break this catches: an editor's value that holds a `$` mangled, or an editor's server able
+/// to name one of luxe's own variables and have it handed to the process it starts.
+#[test]
+fn only_a_file_servers_values_are_expanded() {
+    std::env::set_var("LUXE_EXPAND_TEST_E", "from-luxe");
+    let from_file = McpServerConfig::default();
+    let from_editor = McpServerConfig { from_editor: true, ..Default::default() };
+    assert_eq!(from_file.resolved_value("k-${LUXE_EXPAND_TEST_E}"), "k-from-luxe");
+    assert_eq!(from_editor.resolved_value("k-${LUXE_EXPAND_TEST_E}"), "k-${LUXE_EXPAND_TEST_E}");
+    std::env::remove_var("LUXE_EXPAND_TEST_E");
+}

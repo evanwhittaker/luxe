@@ -17,12 +17,14 @@ use std::sync::Arc;
 use tokio::sync::Mutex;
 use tracing::{info, warn};
 
-/// How many times the reviewer may refuse one phase before the gate stops asking and holds it.
+/// How many times the reviewer may refuse one phase before the gate stops asking and holds it,
+/// unless `gate.max_refusals` says otherwise.
 ///
 /// A reviewer can refuse for a reason the agent cannot act on, such as a phase whose work already
 /// landed in an earlier one, and every refusal is a paid call. Past this many, the next claim is
-/// held for a person rather than re-asked forever or waved through.
-const MAX_REVIEWER_REFUSALS: u32 = 3;
+/// held for a person rather than re-asked forever or waved through. High enough that a large phase,
+/// where each review finds the next layer of real problems, gets through without a person.
+pub const DEFAULT_MAX_REFUSALS: u32 = 6;
 
 /// Where a phase review's evidence comes from.
 ///
@@ -77,6 +79,8 @@ pub struct PhaseGate {
     context: Option<Arc<dyn PhaseReviewContext>>,
     /// Which phase the reviewer has been refusing, and how many times.
     refusals: Mutex<(u32, u32)>,
+    /// Refusals allowed per phase; `None` is [`DEFAULT_MAX_REFUSALS`]
+    max_refusals: Option<u32>,
 }
 
 impl std::fmt::Debug for PhaseGate {
@@ -112,6 +116,17 @@ impl PhaseGate {
         self.reviewer = Some(reviewer);
         self.context = Some(context);
         self
+    }
+
+    /// How many times the reviewer may refuse one phase before the gate holds it for a person.
+    pub fn with_max_refusals(mut self, limit: u32) -> Self {
+        self.max_refusals = Some(limit);
+        self
+    }
+
+    /// How many times the reviewer may refuse one phase before the gate holds it.
+    pub fn refusal_limit(&self) -> u32 {
+        self.max_refusals.unwrap_or(DEFAULT_MAX_REFUSALS)
     }
 
     /// Whether a reviewer model will be consulted.
@@ -210,7 +225,7 @@ impl PhaseGate {
         if refusals.0 != phase {
             *refusals = (phase, 0);
         }
-        refusals.1 >= MAX_REVIEWER_REFUSALS
+        refusals.1 >= self.refusal_limit()
     }
 
     /// Record that the reviewer refused `phase`.
@@ -234,14 +249,9 @@ impl PhaseGate {
         };
         if self.reviewer_is_out_of_turns(phase).await {
             // not asked again, so the refusal is not repeated and the call is not paid for
-            warn!(
-                phase,
-                refusals = MAX_REVIEWER_REFUSALS,
-                "the reviewer keeps refusing this phase"
-            );
-            return Review::Undecided(format!(
-                "it refused this phase {MAX_REVIEWER_REFUSALS} times"
-            ));
+            let limit = self.refusal_limit();
+            warn!(phase, refusals = limit, "the reviewer keeps refusing this phase");
+            return Review::Undecided(format!("it refused this phase {limit} times"));
         }
         let diff = match context.diff().await {
             Ok(diff) => diff,

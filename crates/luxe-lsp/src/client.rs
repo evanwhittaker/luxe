@@ -40,7 +40,7 @@ mod state;
 mod transport;
 
 pub use error::LspError;
-use language::language_id_for_extension;
+use language::language_id_for_uri;
 use state::{PendingEntry, PullProvider, PulledReport};
 pub(crate) use state::{PendingRequests, SharedState};
 
@@ -131,15 +131,12 @@ impl LspClient {
 
     /// The `languageId` to announce for `uri`.
     ///
-    /// The extension decides, and this server's own language is the fallback — not `rust`. A `.c`
-    /// file opened against clangd announced as Rust, or a `.tsx` as plain `typescript`, is an
-    /// assertion about the file that is false, and a server is entitled to act on it.
+    /// The extension decides (or a known JSONC name), and this server's own language is the
+    /// fallback — not `rust`. A `.c` file opened against clangd announced as Rust, or a `.tsx` as
+    /// plain `typescript`, is an assertion about the file that is false, and a server is entitled
+    /// to act on it.
     fn language_id_for(&self, uri: &str) -> String {
-        uri.rsplit('.')
-            .next()
-            .filter(|extension| !extension.contains('/'))
-            .and_then(language_id_for_extension)
-            .map_or_else(|| self.config.server_id.clone(), str::to_string)
+        language_id_for_uri(uri).map_or_else(|| self.config.server_id.clone(), str::to_string)
     }
 
     /// Send a request and wait for the matching response.

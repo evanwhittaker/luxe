@@ -17,7 +17,7 @@ mod cancel;
 pub(in crate::app) mod editor;
 mod github;
 mod menu;
-mod review;
+pub(in crate::app) mod review;
 mod slash;
 
 pub(in crate::app) use cancel::esc_yields_to_composer;
@@ -418,7 +418,7 @@ pub(super) fn dispatch_action(app: &mut App, action: UiAction) -> bool {
         UiAction::ReviewExit | UiAction::ReviewReturnChat
             if app.current_view == super::ViewMode::GuidedReview =>
         {
-            super::navigation::exit_guided_review(app);
+            super::navigation::close_guided_review_as_reader(app);
             true
         }
         UiAction::ReviewFinish if app.current_view == super::ViewMode::GuidedReview => {

@@ -299,6 +299,15 @@ pub(super) fn exit_guided_review(app: &mut App) {
     super::events::flush_startup_notices(app);
 }
 
+/// Closes the review because the reader asked to, as opposed to leaving it for somewhere else.
+///
+/// A `luxe review` launch quits on this and on nothing else, so a hand-off that calls
+/// [`exit_guided_review`] directly keeps luxe open.
+pub(super) fn close_guided_review_as_reader(app: &mut App) {
+    exit_guided_review(app);
+    app.note_launch_view_closed_by_reader();
+}
+
 /// Records the sections the reviewer actually walked, so the next review of this target leads with
 /// what is new instead of re-presenting work they already read.
 ///

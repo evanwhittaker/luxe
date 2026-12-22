@@ -51,6 +51,9 @@ fn format_caps_and_summarizes_overflow() {
 }
 
 mod baseline;
+// its formatter is `sed`, which Windows doesn't have
+#[cfg(unix)]
+mod editor_writes;
 mod fetched;
 mod size;
 mod test_gap;

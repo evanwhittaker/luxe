@@ -189,6 +189,7 @@ fn context(cwd: &std::path::Path) -> (tokio::sync::watch::Sender<bool>, luxe_cor
         event_tx,
         hook_ctx: None,
         question_broker: None,
+        text_files: None,
     };
     (cancel_tx, cx)
 }

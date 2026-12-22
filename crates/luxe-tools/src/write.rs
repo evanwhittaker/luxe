@@ -60,6 +60,32 @@ impl WriteTool {
     }
 }
 
+/// The file a `write` call with `args` writes, or none when it names no path.
+pub fn target_paths(args: &serde_json::Value) -> Vec<String> {
+    args.get("path").and_then(|path| path.as_str()).map(String::from).into_iter().collect()
+}
+
+/// What the seam held at a path before this write.
+struct Previous {
+    /// Whether a file was there, even one that is not text
+    existed: bool,
+    /// Its text, when it is readable as text
+    text: Option<String>,
+}
+
+impl Previous {
+    /// Asks the seam once. A read that fails for any reason but `NotFound` means something is
+    /// there (a binary file, a permission error): the overwrite guard must still apply to it.
+    async fn read(files: &dyn luxe_core::text_files::TextFiles, path: &Path) -> Self {
+        match files.read_text(path).await {
+            Ok(text) => Self { existed: true, text: Some(text) },
+            Err(error) => {
+                Self { existed: error.kind() != std::io::ErrorKind::NotFound, text: None }
+            }
+        }
+    }
+}
+
 impl WriteTool {
     /// The blind-overwrite guard, when a tracker is wired.
     ///
@@ -72,12 +98,13 @@ impl WriteTool {
         cx: &ToolContext,
         full_path: &Path,
         shown: &str,
+        previous: &Previous,
     ) -> Result<(), ToolResultData> {
         let Some(tracker) = &self.tracker else { return Ok(()) };
-        if !full_path.exists() {
+        if !previous.existed {
             return Ok(());
         }
-        match tracker.status(&cx.session_id, full_path) {
+        match tracker.status_text(&cx.session_id, full_path, previous.text.as_deref()) {
             ReadStatus::Unseen => Err(ToolResultData::error(format!(
                 "Error: '{shown}' exists and has no read on record for this luxe run \
                  ({READ_BEFORE_WRITE}), so overwriting it would be blind. \
@@ -108,11 +135,16 @@ impl WriteTool {
         let injected = cx.file_changed(full_path, "write").await;
 
         // Format-on-save may have rewritten it; show what is there now
-        let formatted = std::fs::read_to_string(full_path).ok().filter(|now| *now != *content);
+        let now = cx.files().read_text(full_path).await.ok();
+        let formatted = now.clone().filter(|now| *now != *content);
 
-        // Record the freshly-written file so a subsequent edit/write isn't blocked.
+        // Record what the seam serves now so a subsequent edit/write isn't blocked. A file the
+        // seam cannot serve back falls to the disk stat, as before.
         if let Some(tracker) = &self.tracker {
-            tracker.record(&cx.session_id, full_path);
+            match &now {
+                Some(text) => tracker.record_text(&cx.session_id, full_path, text),
+                None => tracker.record(&cx.session_id, full_path),
+            }
         }
 
         // Show the written content as an all-additions block (the TUI colorizes it) so a
@@ -162,26 +194,28 @@ impl Tool for WriteTool {
         };
 
         let full_path = cx.cwd.join(&*luxe_core::paths::native(path_str));
+        let files = cx.files();
 
-        if let Err(refusal) = self.check_blind_overwrite(cx, &full_path, path_str) {
+        // One read answers three questions: did the file exist, what are its line endings, and is
+        // the record of it still current
+        let previous = Previous::read(&*files, &full_path).await;
+        if let Err(refusal) = self.check_blind_overwrite(cx, &full_path, path_str, &previous) {
             return refusal;
         }
-
-        // Captured before the write so the result can say whether this created or replaced a file.
-        let existed = full_path.exists();
+        let existed = previous.existed;
         debug!(path = %full_path.display(), "writing file");
 
         // Keep the file's own line endings. A Windows checkout is CRLF and the model writes LF, so
         // a straight overwrite would silently convert every line in the file.
-        let content = match std::fs::read_to_string(&full_path) {
-            Ok(previous) => std::borrow::Cow::Owned(crate::line_endings::normalize(
+        let content = match &previous.text {
+            Some(previous) => std::borrow::Cow::Owned(crate::line_endings::normalize(
                 content,
-                crate::line_endings::detect(&previous),
+                crate::line_endings::detect(previous),
             )),
-            Err(_) => std::borrow::Cow::Borrowed(content),
+            None => std::borrow::Cow::Borrowed(content),
         };
 
-        match luxe_core::fs_atomic::replace_keeping_mode(&full_path, content.as_bytes()) {
+        match files.write_text(&full_path, &content).await {
             Ok(()) => {
                 debug!(path = %full_path.display(), "file written successfully");
                 self.after_write(cx, &full_path, &content, existed).await

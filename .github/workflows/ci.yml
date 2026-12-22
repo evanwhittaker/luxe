@@ -156,6 +156,11 @@ jobs:
       - name: Webfonts cover the assets
         run: scripts/site-fonts.sh --check
 
+      # The Zed extension's theme is written from luxe's own, like the site's tokens, and its
+      # manifest repeats the workspace version: either one left behind fails here.
+      - name: Zed theme is current
+        run: scripts/zed-theme.sh --check
+
       # The part of docs/brand/voice.md a machine can judge: banned words and British spellings
       - name: Voice
         run: python3 scripts/voice-check.py

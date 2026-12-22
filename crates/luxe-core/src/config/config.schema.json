@@ -278,6 +278,12 @@
         "review": {
           "type": "boolean",
           "description": "Whether a reviewer reads each claimed phase once the commands pass. It runs in a fresh context, on reviewer.model when that is set and on the run's own model otherwise. Unset means on exactly when reviewer.model is set."
+        },
+        "max_refusals": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 6,
+          "description": "How many times the reviewer may refuse one phase before the loop pauses for you. Each refusal is a paid review, so a project's value can lower yours but never raise it."
         }
       },
       "additionalProperties": false

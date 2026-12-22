@@ -291,6 +291,12 @@ impl Engine {
 }
 
 impl Engine {
+    /// `NewSession` as a command: the new session, then the end of it for a front-end waiting.
+    pub(super) async fn new_session_command(&self, event_tx: &mpsc::Sender<Event>) {
+        self.new_session(event_tx).await;
+        let _ = event_tx.send(Event::CommandFinished).await;
+    }
+
     /// Starts a new session — or reuses the current one while it is still empty (header only), so
     /// asking for a new session from a fresh start does not leave orphan files.
     pub(super) async fn new_session(&self, event_tx: &mpsc::Sender<Event>) {

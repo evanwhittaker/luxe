@@ -49,6 +49,42 @@ fn language_id_is_inferred_from_the_uri_extension() {
     assert_eq!(client("vue").language_id_for("file:///a/noextension"), "vue");
 }
 
+/// Config files that allow comments open as `jsonc`, by the names Zed and VS Code give them, so
+/// the JSON server doesn't flag every comment in them as an error. Each case is one rule; the last
+/// ones are look-alikes that must stay plain `json`.
+#[test]
+fn known_comment_json_files_open_as_jsonc() {
+    let json = LspClient::new(LspConfig {
+        command: vec!["true".to_string()],
+        server_id: "json".to_string(),
+        root_path: PathBuf::from("/tmp"),
+        init_timeout: Duration::from_secs(1),
+    });
+    let jsonc = [
+        "file:///p/tsconfig.json",
+        "file:///p/tsconfig.base.json",
+        "file:///p/jsconfig.json",
+        "file:///p/.devcontainer/devcontainer.json",
+        "file:///p/pyrightconfig.json",
+        "file:///p/.vscode/settings.json",
+        "file:///p/.zed/tasks.json",
+        "file:///home/u/.config/zed/keymap.json",
+        "file:///p/a.jsonc",
+    ];
+    for uri in jsonc {
+        assert_eq!(json.language_id_for(uri), "jsonc", "{uri}");
+    }
+    let plain = [
+        "file:///p/package.json",
+        "file:///home/u/.config/zed/themes/omazed.json",
+        "file:///p/zed/other.json",
+        "file:///p/mytsconfig.json",
+    ];
+    for uri in plain {
+        assert_eq!(json.language_id_for(uri), "json", "{uri}");
+    }
+}
+
 #[test]
 fn unchanged_content_hashes_match() {
     assert_eq!(hash_content("fn main() {}"), hash_content("fn main() {}"));

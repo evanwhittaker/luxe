@@ -154,6 +154,7 @@ fn cx() -> ToolContext {
         event_tx,
         hook_ctx: None,
         question_broker: None,
+        text_files: None,
     }
 }
 fn text_of(r: &ToolResultData) -> String {

@@ -151,9 +151,19 @@ pub struct GateConfig {
     /// own model otherwise. Unset means on exactly when `reviewer.model` is named, which is what
     /// naming a reviewer has always meant.
     pub review: Option<bool>,
+    /// How many times the reviewer may refuse one phase before the loop pauses for you.
+    ///
+    /// Defaults to [`crate::phase_gate::DEFAULT_MAX_REFUSALS`]. Each refusal is a paid review, so a
+    /// project's value can lower yours but never raise it.
+    pub max_refusals: Option<u32>,
 }
 
 impl GateConfig {
+    /// Refusals allowed per phase, at least one: a limit of zero would hold every claim unreviewed.
+    pub fn max_refusals(&self) -> u32 {
+        self.max_refusals.unwrap_or(crate::phase_gate::DEFAULT_MAX_REFUSALS).max(1)
+    }
+
     /// Whether a claimed phase is read by a reviewer, given the reviewer settings.
     pub fn reviews(&self, reviewer: &ReviewerConfig) -> bool {
         self.review.unwrap_or_else(|| reviewer.model_ref().is_some())

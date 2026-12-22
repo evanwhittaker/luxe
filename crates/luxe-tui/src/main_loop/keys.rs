@@ -254,11 +254,15 @@ pub(crate) fn collect_exit_for_tests(app: &mut App, exit: &mut TuiExit) {
 /// and only this loop can hand it over — and a worktree cannot be removed while the process stands
 /// in it. Collected after engine events as well as keys: the removal is decided by the engine's
 /// answer, and one that waited for the next key press left luxe running until something was typed.
+///
+/// It is also where a launch for one view notices that view closing: both a key and an engine
+/// event can close it, and this runs after each.
 pub(super) fn collect_exit(app: &mut App, exit: &mut TuiExit) {
     if let Some(parked) = app.outbox.exit() {
         *exit = parked;
         app.should_quit = true;
     }
+    app.quit_if_launch_view_closed();
 }
 
 pub(super) fn apply_terminal_event_inner(app: &mut App, event: Event, exit: &mut TuiExit) -> bool {

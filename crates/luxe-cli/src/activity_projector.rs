@@ -395,7 +395,9 @@ fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |duration| duration.as_millis() as u64)
 }
 
-fn bounded_display(value: &str) -> String {
+/// `value` with secrets redacted and cut to the preview limit: what any card shows of a call's
+/// words, live or replayed.
+pub(crate) fn bounded_display(value: &str) -> String {
     let redacted = redact_secrets(value, &[]);
     let mut preview: String = redacted.chars().take(PREVIEW_LIMIT).collect();
     if redacted.chars().count() > PREVIEW_LIMIT {

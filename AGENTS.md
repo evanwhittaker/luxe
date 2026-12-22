@@ -21,6 +21,7 @@ python3 scripts/version-check.py <base>                     # a shipped change b
 scripts/guide-bundle.sh                                     # after editing docs/guide
 scripts/site-assets.sh --check                              # generated web assets are current
 scripts/site-fonts.sh --check                               # web fonts cover those assets
+scripts/zed-theme.sh --check                                  # the Zed theme is current
 (cd web && npm run cross)                                   # site demos run in every browser engine
 scripts/win-check.sh [--clippy]                             # the suite for Windows, under wine
 scripts/install-dev.sh                                      # rebuild the release binary on PATH

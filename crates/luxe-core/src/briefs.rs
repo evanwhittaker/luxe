@@ -30,6 +30,9 @@ pub(crate) const BRANCH_NOTE: &str = "[branch: ";
 /// How the one-time briefing a resumed session's first message carries opens.
 pub(crate) const RESUME_BRIEFING: &str = "## Resuming\n";
 
+/// How the note telling the agent it runs in someone's editor opens, on a session's first message.
+pub const EDITOR_NOTE: &str = "[editor] ";
+
 /// A user message's text blocks the reader wrote, by block index: not the mode notes, hook context,
 /// branch notes and resume briefing that ride in it for the model, which a transcript would
 /// otherwise show as their words.
@@ -49,7 +52,7 @@ pub fn readers_texts<'a>(
     blocks: impl IntoIterator<Item = Option<&'a str>>,
 ) -> Vec<(usize, String)> {
     let for_the_model = |text: &str| {
-        let ours = [HOOK_CONTEXT, BRANCH_NOTE, RESUME_BRIEFING];
+        let ours = [HOOK_CONTEXT, BRANCH_NOTE, RESUME_BRIEFING, EDITOR_NOTE];
         crate::mode::note(text).is_some() || ours.iter().any(|opener| text.starts_with(opener))
     };
     let text = blocks.into_iter().enumerate().filter_map(|(index, text)| Some((index, text?)));
@@ -295,6 +298,7 @@ mod tests {
             Text("[mode: plan] Still in plan.".into()),
             Text("[branch: fix] The checkout is now on branch `fix`.".into()),
             Text("## Resuming\n\nYou are picking up an existing session.".into()),
+            Text("[editor] You're running in the person's code editor.".into()),
         ];
         assert_eq!(super::readers_words(&content), [(0, "[hook] failed: exit 2".to_string())]);
     }

@@ -21,6 +21,7 @@ use tokio::sync::mpsc;
 mod auth;
 mod block_selection;
 mod commands;
+pub(crate) use commands::review::parse_review_target;
 mod configuration;
 mod construct;
 mod conversation;

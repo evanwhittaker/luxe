@@ -478,7 +478,7 @@ These win over the environment and your config for this run only. See
 | `--permission-mode <mode>` | `default`, `strict`, `read-only` or `yolo` |
 | `--read-only` | The same as `--permission-mode read-only` |
 | `--yolo` | Allow everything, with the guardrails off |
-| `--auto-approve` | Start with every prompt approved. Interface and `--rpc` only. |
+| `--auto-approve` | Start with every prompt approved. Interface, `--rpc` and `--acp` only. |
 | `--on-ask <allow\|deny>` | What a prompt becomes with nobody to answer: `allow` by default. Headless and loop only. |
 | `--trust-project` | Let a project's hooks, permission rules and servers apply |
 | `--no-tool <name>` | Turn a tool off for this run |
@@ -497,6 +497,7 @@ See [Security and permissions](security.md) and [Tools](tools.md).
 | `-p`, `--prompt <text>` | The prompt, for `--headless` |
 | `--format <text\|json>` | `text` streams the reply to stdout and tool activity to stderr. `json` writes one event per line, with token usage. |
 | `--rpc` | Speak the [RPC protocol](rpc.md) on stdin and stdout |
+| `--acp` | Speak the Agent Client Protocol on stdin and stdout, so an editor such as Zed can host luxe in its agent panel; see [luxe in Zed](zed.md) |
 | `--github-writes` | Let an `--rpc` client publish to GitHub: comments, reviews, thread answers, and opening, merging or restacking pull requests. Refused under `--read-only`. |
 
 ```bash
@@ -506,6 +507,113 @@ luxe --headless -p "list the TODO comments in src/" --format text
 A headless run needs `-p` and a model: `--model`, `LUXE_MODEL`, your last choice or `default_model`
 in `models.json`. It refuses to start without either. It exits with status 1 when the turn fails or luxe stops before the turn ends, so a
 script can tell a failure from an answer without reading the output.
+
+### In an editor with `--acp`
+
+To set luxe up in Zed, see [luxe in Zed](zed.md). This section is what the editor shows.
+
+When the editor says it can read and write files (Zed does), luxe works through it. `read` returns
+the text in the editor's buffer, unsaved changes included. `edit` and `write` go to the buffer, so
+the editor can review the change like any other edit, and each card carries the diff. The
+editor formats on save by its own settings, so luxe doesn't format those files again. It still
+checks them for problems.
+
+A file the editor can't open, such as one outside its project, is read and written on disk as
+usual. An editor that doesn't offer file access gets the disk for everything.
+
+The MCP servers the editor sends with a session join the ones in luxe's config, behind the same
+`mcp` tool. See [MCP servers](mcp.md#from-your-editor).
+
+#### What the editor shows
+
+- **Cards** are titled the way the terminal's are: the tool, then what it was about, as in
+  `read  src/main.rs`. A `bash` command that the card already shows in full isn't repeated in the
+  title.
+- **Output** is fenced so the editor highlights it: `sh` for `bash` and `test`, `diff` for a patch
+  such as `git diff`, and the file's language for a `read`.
+  A `bash` command written over several lines, or given a description, shows as its own block
+  above its output.
+- **A running `bash` or `test`** shows the end of its output in the card, up to twice a second. When it ends,
+  the card shows its result. Other front-ends don't get these updates.
+- **The context meter and the session's cost** come from luxe's own figures. The cost is left out
+  when the model has no published price, rather than shown as zero.
+- **The checklist** from the `todo` tool shows as the editor's plan, kept current as items start
+  and finish. It appears once the checklist has items, and clears when it's emptied.
+- **Errors and notices** read as they do in the terminal: `[error] …` and the plain message.
+
+#### Permissions and cancel
+
+When luxe would ask before a tool runs, the editor asks instead, with three choices: **Allow
+once**, **Allow for this session** and **Reject**. The terminal's "always, and remember it" isn't
+offered, because it writes luxe's permissions file; use the terminal for that. A dismissed or
+unreadable answer counts as a reject. The rules about what asks are luxe's own; see
+[Security](security.md).
+
+Stopping a turn in the editor cancels it in luxe, as Esc does in the terminal.
+
+#### History
+
+The editor's history lists this project's luxe sessions, newest first, 50 to a page. A session
+is titled by its first message, and one nobody said anything in is left out. Opening one from
+the history replays the conversation: your messages, the replies and reasoning, and each tool
+call as a finished card (one the session ended in the middle of shows as failed). The editor can
+also reopen a session without the replay, and close one, which stops what it is doing and ends
+its engine.
+
+A session another luxe has open can't be opened here. The editor shows why, in the words
+`--resume` uses, and the session opens once the other luxe closes it. A session already open in
+the same editor is refused too, including the one `/new` moved a thread on to.
+
+The history is the project's: an editor opened on a folder inside the project sees the same list
+as one opened on its root. `/new` starts a luxe session the editor's thread doesn't know by name,
+so it shows in the history under its own entry.
+
+#### Commands
+
+Typing `/` in the editor lists four commands, and they answer in the thread as they do in the
+terminal:
+
+- `/compact` summarizes the conversation now. Words after it say what the summary should keep.
+- `/context` shows what is filling the context window.
+- `/cost` shows what the session has spent. A plan's reset times are as last reported.
+- `/new` starts a fresh luxe session, as in the terminal. The editor keeps the old messages on
+  screen, so the thread says that what is above is kept but no longer in context. The session you
+  left can be resumed.
+
+A command is a prompt that is only the command. With a file or selection attached, or in the
+middle of a sentence, it goes to the model. Any other `/` text, such as `/review` or a path like
+`/etc/hosts`, goes to the model as typed.
+
+#### Mode, model and thinking
+
+The editor's pickers show three choices: the mode (`build` or `plan`), the model, and the thinking
+level. The model list is the one `/model` shows, and the thinking list holds only the levels the
+current model honors, so it changes when the model does. Picking one in the editor does what the
+same pick does in the terminal. Something that changes from luxe's side, such as plan mode
+finishing or a terminal joined to the session, updates the pickers too.
+
+An option or value luxe doesn't have is refused with a message listing what it does have.
+
+To start every session somewhere else, set the choices on luxe's entry in Zed's settings. Name them
+with `default_config_options`, using the ids `mode`, `model` (as `provider/model`) and
+`thought_level`:
+
+```jsonc title="~/.config/zed/settings.json"
+{
+  "agent_servers": {
+    "luxe": {
+      "type": "custom",
+      "command": "luxe",
+      "args": ["--acp"],
+      "default_config_options": { "mode": "plan", "thought_level": "high" },
+    },
+  },
+}
+```
+
+Zed's `default_mode` setting has no effect on luxe. Zed only applies it when an agent offers modes
+and no other options, and luxe offers both so that the mode shows next to the model. Use
+`default_config_options` for the mode instead.
 
 ## Commands
 
@@ -521,6 +629,8 @@ script can tell a failure from an answer without reading the output.
 | `luxe sessions list` | Sessions in this project, newest first |
 | `luxe join [id]` | Join a session another luxe is running, speaking the [RPC protocol](rpc.md#join-a-running-session) on stdin and stdout. The id can be its start, or the luxe's process id; without one, it joins the session running in this folder. |
 | `luxe join --list` | Sessions running on this machine that can be joined |
+| `luxe review [source]` | Open straight on [Guided Review](guided-review.md), and quit when you close it. Sending comments to the agent leaves the review without closing it, so luxe stays open. `source` is what `/diff` takes: `base <ref>`, `commit <oid>` or `pr <number or URL>`. Without one, it reviews the uncommitted work. |
+| `luxe github` | Open straight on the [GitHub view](github.md#browse-github), and quit when you close it. Choosing a row's action, such as reviewing a pull request, hands you on, so luxe stays open. |
 | `luxe remote` | Serve this machine's sessions to your own phone or tablet. Listens on this machine only, for Tailscale Serve to carry to your devices, and lets in this machine's tailnet owner from a paired device. |
 | `luxe remote --port <n>` | The port it listens on (default 4519) |
 | `luxe remote --allow <login>` | Also let this tailnet login in, as Tailscale names it (`alex@github`). Repeatable. |
@@ -1044,6 +1154,7 @@ Every key in `config.json`, with its default.
 | `gate.commands` | `[]` | Commands a phase must pass; see [Autonomous runs](loop.md#check-each-phase) |
 | `gate.timeout_secs` | `600` | Longest one gate command may run |
 | `gate.review` | on when `reviewer.model` is set | Have a reviewer read each phase after the commands pass |
+| `gate.max_refusals` | `6` | How often the reviewer may refuse one phase before the loop pauses. A project's value can only lower yours |
 | `worktree.always` | `false` | Give every session a worktree; see [Git and GitHub](github.md#work-in-a-worktree) |
 | `github.refresh_secs` | `60` | Seconds between pull request checks; see [Git and GitHub](github.md#how-often-luxe-checks-github) |
 | `github.sections` | | What `/github` lists |
@@ -1654,7 +1765,8 @@ Afterward, `o` opens it in the browser, and the session remembers it for `luxe -
 ## Browse GitHub
 
 `/github` lists this repository's pull requests and issues, with the one under the cursor shown
-beside the list. Each tab is a GitHub search:
+beside the list. `luxe github` starts luxe on this view and quits when you close it; see
+[a Zed task](zed.md#luxes-own-screens-as-tasks). Each tab is a GitHub search:
 
 | Tab | Lists |
 | --- | --- |
@@ -1821,6 +1933,9 @@ Press `ctrl+g`, or run `/diff`. luxe writes the guide first; when `review ready`
 composer, press `ctrl+g` again to open it. Asked for while a turn is running, the review waits for
 the turn to end. A review you already have opens at once, and one you had open when luxe stopped
 comes back with your comments.
+
+To start luxe on a review, run `luxe review` (see [the command line](cli.md#commands)). It is also
+what [a Zed task](zed.md#luxes-own-screens-as-tasks) runs.
 
 | Review | Command |
 | --- | --- |
@@ -2206,6 +2321,7 @@ guide is reference, for when you need it.
 | See what the agent can use | [Tools](tools.md) |
 | Let the agent work through a plan on its own | [Autonomous runs](loop.md) |
 | Reach your sessions from your phone or tablet | [luxe on your phone](remote.md) |
+| Use luxe in Zed's agent panel | [luxe in Zed](zed.md) |
 | Change the theme, keys or statusline | [Configuration](configuration.md) |
 | Give the agent your project's conventions | [Project context](project-context.md) |
 | Add tools, skills or your own commands | [Extending luxe](extending.md), [Recipes](recipes.md) |
@@ -2299,7 +2415,7 @@ Every file on a release carries a build attestation, so you can confirm it came 
 repository's release workflow and nowhere else:
 
 ```bash
-gh attestation verify luxe-cli-x86_64-unknown-linux-gnu.tar.xz --repo evanwhittaker/luxe
+gh attestation verify luxe-cli-x86_64-unknown-linux-gnu.tar.gz --repo evanwhittaker/luxe
 ```
 
 ## Build from source
@@ -2968,7 +3084,7 @@ luxe loop start
 | `luxe loop status` | Iteration, phase, whether it is running, and what it has cost |
 | `luxe loop pause`, `luxe loop resume` | Pause, and clear a pause so `start` continues |
 | `luxe loop stop` | Stop the run |
-| `luxe loop phase` | Show the phase. `--set <n>` changes it. |
+| `luxe loop phase` | Show the phase. `--set <n>` changes it. Setting the next phase accepts the current one, so the next review only covers work from here on. |
 | `luxe loop fresh` | Reset the turn count, so the next `start` gets all of `--max-turns` again |
 
 | Flag | Default | Does |
@@ -3015,10 +3131,14 @@ Each command is a program and its arguments, run without a shell. For shell feat
 If a check fails, the findings go back to the agent as work and the phase does not advance. With
 neither check set up, the agent's word is taken. The same checks apply before the run may finish.
 
-A review is limited to 24 tool calls and 10 minutes. A phase only advances when the reviewer
-approves it. If the reviewer cannot answer, has nothing to read, or refuses the same phase three
-times, the loop pauses for you: fix what it needs and run `luxe loop start` again, or accept the
-phase with `luxe loop phase --set <next>`.
+A phase only advances when the reviewer approves it. A review can take 60 rounds of tool calls and
+30 minutes, far more than a careful one needs. If it reaches either limit, luxe stops it and asks
+for a verdict on what it has read so far.
+
+The loop pauses for you if the reviewer still can't answer, has nothing to read, or has refused the
+same phase `gate.max_refusals` times (6 by default). Fix what it needs and run
+`luxe loop start` again, or accept the phase with `luxe loop phase --set <next>`. A restarted run reviews the whole phase, including work
+committed before the restart.
 
 ## Watch a run
 
@@ -3114,6 +3234,24 @@ disabled ones included, and marks a project's entries `not started (project)`, w
 
 luxe also reads `~/.config/mcp/mcp.json`, and a project's `.mcp.json` and `.luxe/mcp.json`. Where
 two files name the same server, the project's wins.
+
+### From your editor
+
+When luxe runs in [Zed](zed.md) or another editor over ACP, the MCP servers you set up in the
+editor come with each session, so one you added there needs no second copy in `mcp.json`. Where
+your config and the editor name the same server, your config wins. A name with a space or a symbol
+becomes a dash: `My DB` is `My-DB`.
+
+luxe treats them like servers in your own config, since you set them up. Zed starts a project's own
+servers, from `.zed/settings.json`, only once you trust the folder. Their calls ask permission like
+any server's.
+
+- **Values as sent.** luxe uses an editor server's `env` and `headers` as the editor sent them and
+  fills in no `${VAR}`. Every header value, and each `env` value whose name holds `KEY`, `TOKEN`,
+  `SECRET`, `PASSWORD`, `CREDENTIAL`, `AUTH` or `DSN`, is hidden from what luxe shows and logs, like
+  your own keys. None of it is saved.
+- **Transports.** luxe takes local servers and remote ones over HTTP. A server on the older SSE
+  transport is skipped, and luxe logs which.
 
 ### Server settings
 
@@ -4395,8 +4533,8 @@ on a Mac check that `tailscale version` works in Terminal before running setup.
 
 ## What your device sees
 
-Every luxe running on the computer as you: the interface, `luxe --rpc`, and any started from your
-device. A device that joins a session is a guest, as in [joining a
+Every luxe running on the computer as you: the interface, `luxe --rpc`, a thread in [Zed's agent
+panel](zed.md), and any started from your device. A device that joins a session is a guest, as in [joining a
 session](rpc.md#join-a-running-session): it sees the conversation so far and every live event, and
 can answer prompts and send messages. It can't switch or end the session, or publish to GitHub.
 
@@ -4539,6 +4677,8 @@ group: "Extend"
 line. Use it to build an editor plugin, a dashboard, a CI adapter, or a whole new front end, in any
 language.
 
+For Zed's agent panel, which speaks the Agent Client Protocol instead, see [luxe in Zed](zed.md).
+
 ```bash
 luxe --rpc        # takes the usual flags: --model, --permission-mode, -c, --resume
 luxe --rpc --github-writes   # also lets your client publish to GitHub
@@ -4607,7 +4747,7 @@ what you do not recognize.
 ## Join a running session
 
 A session open in the interface can be joined while you keep using it, and so can one a `luxe --rpc`
-client started. `luxe join` connects to it and speaks this protocol on stdin and stdout, so the
+client started, or a thread in [Zed's agent panel](zed.md). `luxe join` connects to it and speaks this protocol on stdin and stdout, so the
 client above works with `["luxe", "join"]` in place of `["luxe", "--rpc"]`.
 
 ```bash
@@ -4807,6 +4947,7 @@ There are around sixty. These are the ones a front end is built on:
 | `turn_usage`, `session_usage`, `plan_usage` | Cost per call, for the session, and what a subscription has left |
 | `context_usage`, `context_composition` | How full the context window is, and with what |
 | `compaction_started`, `compaction_done`, `compaction_stopped` | A summary of the conversation is being written, on request or mid-turn. It can take a minute. It always ends in `compaction_done` (with `tokens_after`) or `compaction_stopped` (failed or cancelled). |
+| `command_finished` | `compact_now`, `request_context_composition` or `new_session` ran to its end, after whatever it came to (a result, a notice or an error). None of them is a turn, so there is no `turn_ended` for them. |
 | `workspace_updated` | The project, Git changes, todos and tools: what the dock shows |
 | `dock_section` | What a [custom dock section](interface.md#your-own-sections)'s program printed: `name`, `rows`, and `failure` when a run drew nothing new. On a failure, keep the last rows. |
 | `statusline_module` | The same for a [custom statusline module](appearance.md#your-own-modules). A client with a bar draws the first row. |
@@ -5822,3 +5963,220 @@ Windows has neither. Take a screenshot instead, and in Windows Terminal right-cl
 choose **Export Text** to save what the screen shows.
 
 Attach the recording and the log from the same time.
+@@@ page: zed
+---
+title: "luxe in Zed"
+summary: "Add luxe to Zed's agent panel, open a thread with it from a key, and make the panel look like luxe."
+order: 9
+group: "Extend"
+---
+
+Zed can host luxe in its agent panel. Zed starts `luxe --acp`, and the two talk over the Agent
+Client Protocol. You get Zed's panel and luxe's agent behind it: the same tools, models, sessions
+and permissions as in the terminal.
+
+## Add luxe to Zed
+
+Open Zed's settings (`zed: open settings file`) and add luxe under `agent_servers`:
+
+```jsonc title="~/.config/zed/settings.json"
+{
+  "agent_servers": {
+    "luxe": {
+      "type": "custom",
+      "command": "luxe",
+      "args": ["--acp"],
+    },
+  },
+}
+```
+
+The name `luxe` is yours to choose. It's what the panel lists, and what a key binding refers to.
+`command` is a path. A full one, such as `/home/you/.local/bin/luxe`, always works. If a bare
+`luxe` doesn't start, run `which luxe` in a terminal and use what it prints.
+
+luxe needs a model before it can answer. Sign in once in a terminal with `luxe auth login`, or see
+[Models and providers](providers.md). Zed can run that for you too: luxe offers it as a sign-in
+method, which Zed opens in a terminal.
+
+luxe works in the folder Zed opens the thread in. One luxe serves one project, so a thread in a
+folder from another project, such as a second folder in the same Zed window, gets its own luxe,
+started in that project with the same settings. Its sessions, history and permissions are that
+project's, and it stops when Zed does.
+
+To start every thread in `plan` mode, or with a model or thinking level of your choice, set
+`default_config_options` on this entry. [Mode, model and thinking](cli.md#mode-model-and-thinking)
+has the ids.
+
+## Start a thread
+
+Open the agent panel and click **+** in its toolbar. The menu lists the agents Zed knows, and luxe
+is one of them. Pick it, and the new thread is luxe's.
+
+To skip the menu, bind a key to `agent::NewExternalAgentThread` with the name you gave luxe. Open
+the keymap (`zed: open keymap file`) and add:
+
+```jsonc title="~/.config/zed/keymap.json"
+[
+  {
+    "bindings": {
+      "ctrl-alt-l": ["agent::NewExternalAgentThread", { "agent": "luxe" }],
+    },
+  },
+]
+```
+
+Pick a key you aren't already using. The `agent` value must match the name under
+`agent_servers`. Zed rejects `{}`, so the argument can't be left out.
+
+## What works
+
+These work in the panel today.
+
+- **Edits Zed can review.** When Zed offers file access, `read`, `edit` and `write` go through
+  Zed's buffers, so a change shows as a diff you accept or reject, and unsaved text is what luxe
+  reads.
+- **Cards.** Each tool call is a card titled the way the terminal's are, with its output fenced so
+  Zed highlights it, and a link to the file it touched.
+- **Permissions.** When luxe would ask before a tool runs, the question appears in the panel, with
+  allow once, allow for this session, and reject. The rules are luxe's own; see
+  [Security](security.md).
+- **The plan.** The agent's checklist shows as Zed's plan and stays current.
+- **Context and cost.** The context meter and what the session has spent are luxe's own numbers.
+- **Mode, model and thinking.** Zed's pickers set them, as `/model` does in the terminal.
+- **Commands.** `/compact`, `/context`, `/cost` and `/new`.
+- **History.** Zed's history lists the project's luxe sessions, replays one when you open it, and
+  can pick one up again. See [History](cli.md#history).
+- **Cancel.** Stopping a turn in Zed stops luxe's work.
+- **MCP servers.** The servers in Zed's `context_servers` reach luxe's `mcp` tool beside the ones in
+  luxe's own config. See [MCP servers](mcp.md#from-your-editor).
+
+Each is described in [In an editor with `--acp`](cli.md#in-an-editor-with---acp).
+
+## What doesn't yet
+
+- **luxe's own screens.** Guided Review, the dashboard, the dock and the rest of the terminal
+  interface aren't in the panel. Guided Review and the GitHub view open as tasks in a Zed terminal;
+  see below. The rest, run luxe in a Zed terminal.
+- **An icon.** Zed draws an icon only for agents from its registry, not for ones you add by hand.
+  luxe shows as text.
+- **Card layout and the message box.** Zed draws these, and the protocol gives an agent no say
+  over them. Colors and fonts you can change; see below.
+
+## luxe's own screens, as tasks
+
+Guided Review and the GitHub view read your repository, not a conversation, so a second luxe in a
+Zed terminal can show them while the panel's thread runs. Two commands open each one straight
+away, and leave when you close it:
+
+- `luxe review` opens [Guided Review](guided-review.md) on your uncommitted changes, or says there
+  are none to review. Give it `base <ref>`, `commit <oid>` or `pr <number or URL>` to review
+  something else.
+- `luxe github` opens [the GitHub view](github.md#browse-github).
+
+Zed runs commands like these as tasks. Open `zed: open tasks`, and add one for each:
+
+```jsonc title="~/.config/zed/tasks.json"
+[
+  {
+    "label": "luxe: review",
+    "command": "luxe",
+    "args": ["review"],
+    "reveal_target": "center",
+    "use_new_terminal": true,
+  },
+  {
+    "label": "luxe: github",
+    "command": "luxe",
+    "args": ["github"],
+    "reveal_target": "center",
+    "use_new_terminal": true,
+  },
+]
+```
+
+`reveal_target` says where the terminal goes: `center` is the editor area, which gives a full-screen
+view room, and `dock` is the terminal panel. Zed runs a task in a login shell, so `luxe` is found
+the way it is in your terminal; if it isn't, use the full path from `which luxe` as `command`.
+
+Run one from the task picker (`task: spawn`), or bind a key to each by its label:
+
+```jsonc title="~/.config/zed/keymap.json"
+[
+  {
+    "context": "Workspace",
+    "bindings": {
+      "ctrl-alt-r": ["task::Spawn", { "task_name": "luxe: review" }],
+      "ctrl-alt-g": ["task::Spawn", { "task_name": "luxe: github" }],
+    },
+  },
+]
+```
+
+`task_name` must match a label exactly. In Zed's source the argument has three forms and the last
+takes no required key, so a misspelled key opens the task picker instead of failing. A binding
+that opens the picker when you wanted a task is the sign of a typo.
+
+Closing the view with `esc` ends the task and luxe with it. Choosing something in it, such as
+reviewing a pull request from the GitHub view, or sending comments to the agent from a review,
+hands you to that instead, and luxe stays open for it. If a review can't be built, because
+the branch or commit you named doesn't exist, luxe stays open and prints why, so you see the
+reason instead of a terminal that vanished. To review a different source, write another task with
+those words in `args`.
+
+The GitHub task has been run from a key in Zed 1.33: the view opens in the editor area, and `esc`
+ends the task. The review task hasn't been run in a live Zed yet. Both commands and views were run
+in a terminal, and the entries above are checked against Zed's task schema and luxe's own arguments
+each time luxe's tests run.
+
+## The theme
+
+The `editors/zed` folder in luxe's repository is a Zed extension with luxe's themes: one called
+`luxe`, and one for each of luxe's other themes, named `luxe <name>`, such as `luxe catppuccin`.
+All are dark. They are generated from the same theme files the terminal uses, so the colors match.
+
+To try it, get luxe's repository, then in Zed run `zed: install dev extension` and choose the
+`editors/zed` folder. Zed's docs ask for Rust installed with `rustup` when you develop an
+extension, so have it ready if the install fails. Then pick a theme with `theme selector: toggle`,
+or set it:
+
+```jsonc title="~/.config/zed/settings.json"
+{
+  "theme": "luxe",
+}
+```
+
+This hasn't been tried in a running Zed yet, so treat it as untested.
+
+## Fonts
+
+luxe's terminal screens use your terminal's font, so there's no luxe font to copy. Set Zed's two
+agent fonts to the one your terminal uses and the panel reads the same:
+
+```jsonc title="~/.config/zed/settings.json"
+{
+  // luxe's replies
+  "agent_ui_font_family": "JetBrains Mono",
+  "agent_ui_font_size": 14,
+  // your message, and code
+  "agent_buffer_font_family": "JetBrains Mono",
+  "agent_buffer_font_size": 14,
+}
+```
+
+If you keep another theme but want a few panel colors from luxe, use `theme_overrides`. It's keyed
+by the theme's name, and takes the same style keys as a theme file:
+
+```jsonc title="~/.config/zed/settings.json"
+{
+  "theme_overrides": {
+    "One Dark": {
+      "editor.background": "#12100e",
+      "text": "#e4dfd6",
+    },
+  },
+}
+```
+
+Those are the `luxe` theme's editor background and text colors. `One Dark` is Zed's default dark
+theme; use the name of the one you keep. The extension above covers the rest.

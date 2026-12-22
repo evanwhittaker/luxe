@@ -26,6 +26,7 @@ guide is reference, for when you need it.
 | See what the agent can use | [Tools](tools.md) |
 | Let the agent work through a plan on its own | [Autonomous runs](loop.md) |
 | Reach your sessions from your phone or tablet | [luxe on your phone](remote.md) |
+| Use luxe in Zed's agent panel | [luxe in Zed](zed.md) |
 | Change the theme, keys or statusline | [Configuration](configuration.md) |
 | Give the agent your project's conventions | [Project context](project-context.md) |
 | Add tools, skills or your own commands | [Extending luxe](extending.md), [Recipes](recipes.md) |

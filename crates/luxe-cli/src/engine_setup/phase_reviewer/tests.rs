@@ -53,3 +53,27 @@ async fn a_project_gate_command_runs_only_with_explicit_trust() {
     std::env::remove_var("XDG_CONFIG_HOME");
     std::env::remove_var("LUXE_GATE_TEST_MARKER");
 }
+
+/// The gate the loop runs is built with your `gate.max_refusals`.
+///
+/// The break this catches: the setting read from config but never handed to the gate, so the loop
+/// still pauses at the default.
+#[tokio::test]
+async fn the_gate_is_built_with_your_refusal_limit() {
+    let home = tempfile::tempdir().unwrap();
+    std::env::set_var("XDG_CONFIG_HOME", home.path());
+    std::fs::create_dir_all(home.path().join("luxe")).unwrap();
+    let config = r#"{"gate": {"max_refusals": 2, "review": false}}"#;
+    std::fs::write(home.path().join("luxe/config.json"), config).unwrap();
+    let project = tempfile::tempdir().unwrap();
+    let settings = AgentSettings::resolve(project.path().to_path_buf(), Default::default());
+    let controller = Arc::new(luxe_core::loop_controller::LoopController::new(
+        project.path().join("loop_state.json"),
+        project.path().join("STOP"),
+    ));
+
+    let gate = build_phase_gate(&settings, controller).await;
+
+    assert_eq!(gate.refusal_limit(), 2);
+    std::env::remove_var("XDG_CONFIG_HOME");
+}

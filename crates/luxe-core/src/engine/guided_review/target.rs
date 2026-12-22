@@ -42,9 +42,10 @@ pub(super) fn pull_request_failure(error: &PullRequestResolveError) -> GuidedRev
         GitHubError::Run { source, .. } => {
             GuidedReviewFailure::unavailable(format!("Could not run `gh`: {source}."))
         }
-        GitHubError::Unreadable(_) => GuidedReviewFailure::unavailable(
-            "`gh` answered with something luxe could not read. Updating the GitHub CLI may fix it.",
-        ),
+        GitHubError::Unreadable(source) => GuidedReviewFailure::unavailable(format!(
+            "`gh` answered with something luxe could not read ({source}). Updating the GitHub CLI \
+             may fix it."
+        )),
         GitHubError::RateLimited => GuidedReviewFailure::unavailable(
             "GitHub's rate limit for this account is spent. It refills within the hour.",
         ),

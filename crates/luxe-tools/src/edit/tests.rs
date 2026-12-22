@@ -14,6 +14,7 @@ fn test_context(tmp_dir: &std::path::Path) -> ToolContext {
         event_tx,
         hook_ctx: None,
         question_broker: None,
+        text_files: None,
     }
 }
 
@@ -244,4 +245,77 @@ async fn edit_tool_atomic_failure() {
     // Verify file was NOT edited (atomic failure).
     let content = std::fs::read_to_string(tmp_dir.join("test.txt")).unwrap();
     assert_eq!(content, "line1\nline2");
+}
+
+/// `edit` reads, writes and re-reads only through the seam: the file exists only in the fake, the
+/// edit lands there, nothing reaches the disk, and a follow-up edit is not tripped by the first.
+///
+/// Breaks if `edit` goes back to `std::fs` or `fs_atomic` for the read, the write or the
+/// post-format re-read.
+#[tokio::test]
+async fn edit_reads_and_writes_only_through_the_seam() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("buffer.rs");
+    let fake = Arc::new(crate::fake_files::FakeFiles::with(&path, "one\ntwo\n"));
+    let mut cx = test_context(dir.path());
+    cx.text_files = Some(fake.clone());
+    let tracker = Arc::new(ReadTracker::new());
+    let tool = EditTool::new().with_tracker(tracker.clone());
+    let args = |old: &str, new: &str| json!({"path": "buffer.rs", "edits": [{"oldText": old, "newText": new}]});
+
+    let blind = tool.run(args("one", "1"), &cx).await;
+    assert!(blind.is_error, "no read on record yet: {blind:?}");
+
+    tracker.record_text("test-session", &path, "one\ntwo\n");
+    let first = tool.run(args("one", "1"), &cx).await;
+    assert!(!first.is_error, "{first:?}");
+    assert_eq!(fake.get(&path).as_deref(), Some("1\ntwo\n"));
+    assert!(!path.exists(), "nothing reached the disk");
+
+    let second = tool.run(args("two", "2"), &cx).await;
+    assert!(!second.is_error, "the first edit left a current record: {second:?}");
+    assert_eq!(fake.get(&path).as_deref(), Some("1\n2\n"));
+}
+
+/// A seam whose text moved since the read makes the edit stale, judged by the seam's text and not
+/// by a stat of a path that is not on disk.
+///
+/// Breaks if the guard goes back to `ReadTracker::status`, which would call this file `Stale`
+/// always (it has no disk metadata), so the first edit above would fail too; this pins the other
+/// direction, that a real change is caught.
+#[tokio::test]
+async fn edit_refuses_when_the_seam_text_changed_since_the_read() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("buffer.rs");
+    let fake = Arc::new(crate::fake_files::FakeFiles::with(&path, "one\n"));
+    let mut cx = test_context(dir.path());
+    cx.text_files = Some(fake.clone());
+    let tracker = Arc::new(ReadTracker::new());
+    tracker.record_text("test-session", &path, "one\n");
+    fake.set(&path, "one, typed in the editor\n");
+
+    let result = EditTool::new()
+        .with_tracker(tracker)
+        .run(json!({"path": "buffer.rs", "edits": [{"oldText": "one", "newText": "1"}]}), &cx)
+        .await;
+    assert!(result.is_error);
+    let ContentBlock::Text(text) = &result.content[0] else { panic!("text") };
+    assert!(text.contains(luxe_core::tool::guards::CHANGED_ON_DISK), "{text}");
+    assert_eq!(fake.get(&path).as_deref(), Some("one, typed in the editor\n"), "untouched");
+}
+
+/// `target_paths` names the file `edit` would act on, under every spelling `edit` accepts.
+///
+/// Breaks if a spelling the tool takes (`file_path`, `filePath`, `file`) isn't read here, or the
+/// canonical `path` loses to an alias, or an empty value is taken for a file.
+#[test]
+fn target_paths_follow_the_spellings_edit_accepts() {
+    for key in ["path", "file_path", "filePath", "file"] {
+        let args = json!({ key: "src/a.rs", "edits": [] });
+        assert_eq!(target_paths(&args), vec!["src/a.rs".to_string()], "{key}");
+    }
+    let both = json!({ "file": "alias.rs", "path": "canonical.rs" });
+    assert_eq!(target_paths(&both), vec!["canonical.rs".to_string()]);
+    assert!(target_paths(&json!({ "path": "", "edits": [] })).is_empty());
+    assert!(target_paths(&json!({ "edits": [] })).is_empty());
 }

@@ -88,8 +88,8 @@ on a Mac check that `tailscale version` works in Terminal before running setup.
 
 ## What your device sees
 
-Every luxe running on the computer as you: the interface, `luxe --rpc`, and any started from your
-device. A device that joins a session is a guest, as in [joining a
+Every luxe running on the computer as you: the interface, `luxe --rpc`, a thread in [Zed's agent
+panel](zed.md), and any started from your device. A device that joins a session is a guest, as in [joining a
 session](rpc.md#join-a-running-session): it sees the conversation so far and every live event, and
 can answer prompts and send messages. It can't switch or end the session, or publish to GitHub.
 

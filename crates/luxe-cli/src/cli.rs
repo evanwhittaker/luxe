@@ -2,6 +2,7 @@
 
 use anyhow::Context;
 
+mod acp;
 mod args;
 mod auth_command;
 mod commands;
@@ -140,19 +141,29 @@ pub(crate) async fn run(mut args: Args) -> anyhow::Result<()> {
             #[cfg(feature = "remote")]
             SubCommand::Remote(remote) => return remote_command::run_remote_command(remote).await,
             SubCommand::Wire(wire_args) => return run_wire_command(wire_args),
+            SubCommand::Review(review) => {
+                let opening = luxe_tui::main_loop::review_opening(&review.source)
+                    .map_err(|why| args::UsageError::new(why.to_string()))?;
+                return run_tui(settings, Some(opening)).await;
+            }
+            SubCommand::Github => {
+                return run_tui(settings, Some(luxe_tui::main_loop::Opening::Github)).await
+            }
             SubCommand::Docs(_) | SubCommand::Update(_) => {
                 unreachable!("`luxe docs` and `luxe update` return before a project is entered")
             }
         }
     }
 
-    if args.rpc {
+    if args.acp {
+        acp::run_acp(settings).await?;
+    } else if args.rpc {
         rpc::run_rpc(settings, args.github_writes).await?;
     } else if args.headless {
         let prompt = args.prompt.as_deref().expect("`validate` refuses --headless with no prompt");
         run_headless(prompt, settings, args.format).await?;
     } else {
-        run_tui(settings).await?;
+        run_tui(settings, None).await?;
     }
     Ok(())
 }

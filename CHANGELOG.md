@@ -9,6 +9,53 @@ The version on `main` is always the next release. The first change to what ships
 `Cargo.toml`, `Cargo.lock`) after a release bumps it one step and opens its section here, and later
 changes add to that section until it ships; `scripts/version-check.py` holds them to it.
 
+## [0.2.0]
+
+### Added
+
+- luxe in Zed. `luxe --acp` runs a session in an editor's agent panel over the Agent Client
+  Protocol, with luxe's own tools, models, sessions and permissions. In Zed, `read`, `edit` and
+  `write` go through its buffers, so a change shows as a diff you accept or reject. Cards are
+  titled and fenced like the terminal's, and a running `bash` or `test` streams its output. The
+  checklist shows as Zed's plan, and the context meter and cost are luxe's. Zed's pickers set the
+  mode, model and thinking level. `/compact`, `/context`, `/cost` and `/new` work from the prompt,
+  and Zed's history lists, replays and resumes your luxe sessions. A thread in another project's
+  folder gets a luxe of its own in that project, and an editor can sign you in by running
+  `luxe auth login` in a terminal. See [luxe in Zed](docs/guide/zed.md).
+- The MCP servers an editor sends with a session reach luxe's `mcp` tool, beside the ones in your
+  config, which wins on a shared name. In Zed that's its `context_servers`. luxe uses their values
+  as sent, hides their credentials from output and logs, and saves none of them. See
+  [MCP servers](docs/guide/mcp.md#from-your-editor).
+- `luxe review` and `luxe github` start luxe on Guided Review or the GitHub view, and quit when you
+  close it, so a Zed task or a key can open one.
+- luxe's themes as a Zed extension in `editors/zed`: `luxe`, and `luxe <name>` for each of the
+  others, generated from the same theme files the terminal uses. Panels, headers, tabs and bars
+  share the editor's background; only menus and modals are raised.
+- `gate.max_refusals` sets how many times a loop's reviewer may refuse one phase before the loop
+  pauses for you. A project's value can lower yours but not raise it.
+- `luxe --rpc` sends `command_finished` when `compact_now`, `request_context_composition` or
+  `new_session` has run to its end.
+
+### Changed
+
+- The release archives for macOS and Linux are `.tar.gz` rather than `.tar.xz`, the format the ACP
+  Registry takes. `scripts/acp-registry-entry.sh` writes luxe's registry entry from a release.
+- A loop's reviewer may refuse a phase 6 times before the loop pauses, up from 3.
+- A loop's review can take 60 rounds of tool calls and 30 minutes, up from 24 tool calls and 10
+  minutes. At either limit, luxe asks the reviewer for its verdict on what it has read instead of
+  pausing the loop.
+
+### Fixed
+
+- A loop restarted partway through a phase reviews the whole phase, including work committed
+  before the restart, rather than only what came after.
+- `luxe loop phase --set` to the next phase starts that phase's review from where you set it, as a
+  passed phase does.
+- Config files that allow comments (`tsconfig.json`, `devcontainer.json`, anything in `.vscode/` or
+  `.zed/`, and Zed's settings, keymap and tasks) open in the JSON language server as JSONC, so
+  their comments no longer show as errors.
+- When `gh` answers with something luxe can't read, the message says what was wrong with it.
+
 ## [0.1.12]
 
 ### Added

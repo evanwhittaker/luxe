@@ -12,6 +12,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::process::Command;
 
+mod live;
+
 /// How much of the start of each stream a capture keeps.
 pub(crate) const HEAD_BYTES: usize = 4 * 1024 * 1024;
 
@@ -124,6 +126,16 @@ pub(crate) async fn run_captured(
     cwd: &Path,
     timeout: Duration,
 ) -> std::io::Result<Outcome> {
+    run_with_interval(command, cwd, timeout, live::LIVE_INTERVAL).await
+}
+
+/// [`run_captured`] with the interval at which a front-end that asked sees the output so far.
+async fn run_with_interval(
+    command: &str,
+    cwd: &Path,
+    timeout: Duration,
+    interval: Duration,
+) -> std::io::Result<Outcome> {
     let mut child = shell_command(command, cwd).spawn()?;
     let pid = child.id().unwrap_or(0);
     // Armed from here to the first normal exit: every early return, and every drop this function
@@ -133,6 +145,9 @@ pub(crate) async fn run_captured(
     let mut reaper = luxe_core::program::TreeGuard::arm(&child);
     let pipes = Pipes::attach(&mut child);
     let (stdout, stderr) = pipes.sinks();
+    // Held to the end of the call: dropping it, however the call ends, stops the reports
+    let _live = luxe_core::tool_progress::current()
+        .map(|progress| live::start(progress, stdout.clone(), stderr.clone(), interval));
     // Not `tokio::time::timeout`: that drops the wait on expiry, and with it the shell
     // (`kill_on_drop`), before the survivors can be listed. A group that loses its shell while a
     // member is suspended is sent SIGHUP by the kernel, so the very processes a timeout most

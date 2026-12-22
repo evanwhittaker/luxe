@@ -29,3 +29,6 @@ pub use tools::{
     SymbolSearchTool,
 };
 pub use workspace::WorkspaceLspClient;
+
+/// The path a `file://` URI names, for other protocols that carry them (ACP's mentions).
+pub use uri::to_path as file_uri_to_path;

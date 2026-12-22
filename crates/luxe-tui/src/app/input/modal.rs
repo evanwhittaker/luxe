@@ -71,7 +71,10 @@ fn github_panel_key(app: &mut App, key: KeyEvent) -> bool {
     };
     match panel.on_key(&key) {
         GithubKey::Held => {}
-        GithubKey::Close => app.overlays.github = None,
+        GithubKey::Close => {
+            app.overlays.github = None;
+            app.note_launch_view_closed_by_reader();
+        }
         GithubKey::Refresh => {
             let sections = panel.searches.clone();
             if app.send_action(Action::ListGithub { sections }, "refresh GitHub") {

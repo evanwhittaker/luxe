@@ -161,6 +161,7 @@ impl StandardServer {
             auth: self.auth,
             // the store marks it, from the file it was found in
             declared_by_user: false,
+            from_editor: false,
         })
     }
 }

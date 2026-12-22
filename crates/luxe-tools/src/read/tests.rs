@@ -14,6 +14,7 @@ fn test_context(tmp_dir: &std::path::Path) -> ToolContext {
         event_tx,
         hook_ctx: None,
         question_broker: None,
+        text_files: None,
     }
 }
 
@@ -262,4 +263,51 @@ async fn an_offset_past_the_end_names_the_real_length() {
     assert!(result.is_error);
     let ContentBlock::Text(text) = &result.content[0] else { panic!("expected text") };
     assert!(text.contains("99") && text.contains("3 lines"), "{text}");
+}
+
+/// `read` takes a text file from the seam and nowhere else: the path exists only in the fake, the
+/// numbered lines come from it, and the record it leaves is of that text, so `status_text` of the
+/// same text is `Current` and of changed text is `Stale`.
+///
+/// Breaks if the text read goes back to `std::fs`: the file would be "not found" on disk.
+#[tokio::test]
+async fn read_takes_text_only_from_the_seam_and_records_that_text() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("buffer.rs");
+    let fake = Arc::new(crate::fake_files::FakeFiles::with(&path, "unsaved one\nunsaved two\n"));
+    let mut cx = test_context(dir.path());
+    cx.text_files = Some(fake.clone());
+    let tracker = Arc::new(ReadTracker::new());
+    let tool = ReadTool::new().with_tracker(tracker.clone());
+
+    let result = tool.run(json!({"path": "buffer.rs"}), &cx).await;
+    assert!(!result.is_error, "{result:?}");
+    let ContentBlock::Text(text) = &result.content[0] else { panic!("text") };
+    assert_eq!(text, "1: unsaved one\n2: unsaved two");
+    assert_eq!(fake.calls(), vec![format!("read {}", path.display())]);
+
+    use luxe_core::read_tracker::ReadStatus;
+    let same = tracker.status_text("test-session", &path, Some("unsaved one\nunsaved two\n"));
+    assert_eq!(same, ReadStatus::Current);
+    let moved = tracker.status_text("test-session", &path, Some("typed since\n"));
+    assert_eq!(moved, ReadStatus::Stale);
+
+    let missing = tool.run(json!({"path": "nowhere.rs"}), &cx).await;
+    assert!(missing.is_error, "a file the seam cannot serve is an error");
+}
+
+/// `target_paths` is every file `read` would open, in the order it opens them: `path` first, then
+/// each of `paths` that isn't `path` again, and no more than the tool reads.
+///
+/// Breaks if `paths` is ignored, `path` isn't first, a repeat is listed twice, the cap is passed, or
+/// a non-string entry is taken for a file.
+#[test]
+fn target_paths_are_the_files_read_would_open() {
+    assert_eq!(target_paths(&json!({ "path": "a.rs" })), vec!["a.rs".to_string()]);
+    let several = json!({ "path": "a.rs", "paths": ["b.rs", "a.rs", 7, "c.rs"] });
+    assert_eq!(target_paths(&several), ["a.rs", "b.rs", "c.rs"].map(String::from));
+    assert_eq!(target_paths(&json!({ "paths": ["b.rs"] })), vec!["b.rs".to_string()]);
+    let many: Vec<String> = (0..15).map(|n| format!("f{n}.rs")).collect();
+    assert_eq!(target_paths(&json!({ "paths": many })).len(), READ_MANY_MAX);
+    assert!(target_paths(&json!({})).is_empty());
 }

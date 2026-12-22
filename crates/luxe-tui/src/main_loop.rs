@@ -5,12 +5,14 @@
 
 mod background;
 mod click;
+mod first_run;
 mod keys;
 mod launch;
 mod mouse;
 mod pacing;
 mod paste;
 mod paste_burst;
+mod review_words;
 
 use crate::app::{App, Msg};
 use crate::workspace_layout::Pane;
@@ -20,6 +22,9 @@ use click::{click, clicked_target, wheel};
 use crossterm::event::EventStream;
 #[cfg(test)]
 use crossterm::event::{Event, MouseButton, MouseEvent, MouseEventKind};
+#[cfg(test)]
+use first_run::first_run_from;
+use first_run::is_first_run;
 #[cfg(test)]
 pub(crate) use keys::collect_exit_for_tests;
 #[cfg(test)]
@@ -38,6 +43,7 @@ use pacing::{
 };
 pub(crate) use pacing::{frame_decision, FrameDecision, Wake};
 use paste::spawn_clipboard_read;
+pub use review_words::review_opening;
 use std::path::PathBuf;
 use std::time::Duration;
 use tokio::sync::mpsc;
@@ -113,6 +119,10 @@ pub enum Opening {
     FixPullRequest(FixLaunch),
     /// The setup flow alone, for `luxe init`: finishing it leaves
     Setup,
+    /// Guided Review of one source, as `luxe review` opens it
+    Review(luxe_core::guided_review::ReviewTarget),
+    /// The GitHub view, as `luxe github` opens it
+    Github,
 }
 
 /// What the CLI reads from disk on the TUI's behalf, again each time a picker asks for it.
@@ -148,32 +158,6 @@ pub(crate) fn startup_surface(
         true => StartupSurface::Configuration,
         false => StartupSurface::AsGiven,
     }
-}
-
-/// Whether this is the first launch on the machine: no `config.json` and no stored login yet, and
-/// someone at the keyboard to ask.
-///
-/// Strict on purpose. A question asked of a terminal nobody is watching stops a container or a CI
-/// job until something answers it, so anything not interactive never sees it — and skipping it
-/// writes the file, so it is asked once.
-fn is_first_run(headless: bool) -> bool {
-    use std::io::IsTerminal;
-    let interactive =
-        !headless && std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
-    first_run_from(
-        interactive,
-        luxe_core::config::Config::global_path().exists(),
-        luxe_core::user_dirs::luxe_config_file("auth.json").exists(),
-    )
-}
-
-/// [`is_first_run`] over what it found. A stored login counts as having run before: a build that
-/// never wrote `config.json` (one from before setup existed, or one quit mid-setup) still signed
-/// someone in, and walking them through setup again after an update reads as a lost install.
-///
-/// Args: `(interactive, config file exists, auth file exists)`.
-fn first_run_from(interactive: bool, config_exists: bool, login_exists: bool) -> bool {
-    interactive && !config_exists && !login_exists
 }
 
 /// Run the TUI event loop.
@@ -344,6 +328,8 @@ fn open_first_surface(
         Opening::Chat | Opening::Setup => {}
         Opening::FixPullRequest(launch) => app.open_pull_request_fix(launch),
         Opening::Resumed(launch) => app.carry_in(launch),
+        Opening::Review(target) => app.open_review_on_launch(target),
+        Opening::Github => app.open_github_on_launch(),
     }
 
     // Login flows run on their own task and report back here. Bounded: a flow that outpaces the

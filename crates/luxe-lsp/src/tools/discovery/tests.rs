@@ -84,6 +84,7 @@ async fn a_missing_file_is_reported_as_missing() {
         event_tx,
         hook_ctx: None,
         question_broker: None,
+        text_files: None,
     };
     let Err(error) = build_outline(&service, &cx, "definitely/not/here.rs", false).await else {
         panic!("a missing path must be an error");

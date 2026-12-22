@@ -58,7 +58,7 @@ Every file on a release carries a build attestation, so you can confirm it came 
 repository's release workflow and nowhere else:
 
 ```bash
-gh attestation verify luxe-cli-x86_64-unknown-linux-gnu.tar.xz --repo evanwhittaker/luxe
+gh attestation verify luxe-cli-x86_64-unknown-linux-gnu.tar.gz --repo evanwhittaker/luxe
 ```
 
 ## Build from source

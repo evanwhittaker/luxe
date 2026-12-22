@@ -132,6 +132,19 @@ impl Tool for ReadTool {
 /// reading a directory, which is `glob` and then a choice.
 const READ_MANY_MAX: usize = 10;
 
+/// Every file a `read` call with `args` opens, in the order it opens them.
+///
+/// `path` comes first, then each of `paths` that isn't `path` again, up to ten files: the
+/// same list `ReadTool` works through, for a client that shows which files a call touches.
+pub fn target_paths(args: &serde_json::Value) -> Vec<String> {
+    let listed = args.get("paths").and_then(|paths| paths.as_array());
+    let listed = listed.into_iter().flatten().filter_map(|path| path.as_str());
+    let first = args.get("path").and_then(|path| path.as_str());
+    let mut every: Vec<&str> = first.into_iter().collect();
+    every.extend(listed.filter(|path| Some(*path) != first));
+    every.into_iter().take(READ_MANY_MAX).map(String::from).collect()
+}
+
 impl ReadTool {
     /// Each of `paths`, under a header naming it, in one result.
     ///
@@ -192,6 +205,8 @@ impl ReadTool {
 
         // A picture is not a failed text file. Sniffed by content rather than by extension: a
         // `.txt` holding a PNG is still a PNG, and a `.png` holding markup is still markup.
+        // Stays on disk: the seam carries text, and an editor has no text for a picture. A path
+        // that exists only in the seam is not on disk, so it sniffs as not an image.
         match image_file::read(&full_path, path_str) {
             image_file::Outcome::NotAnImage => {}
             image_file::Outcome::Read(result) => {
@@ -203,13 +218,15 @@ impl ReadTool {
         }
 
         // Read the file.
-        let content = match std::fs::read_to_string(&full_path) {
+        let content = match cx.files().read_text(&full_path).await {
             Ok(c) => c,
             Err(e) => {
                 warn!(path = %full_path.display(), error = %e, "failed to read file");
                 // "stream did not contain valid UTF-8" is true and useless. Say what it is and
                 // what to do about it, so the model stops rather than retrying the same read.
                 let message = if e.kind() == std::io::ErrorKind::InvalidData {
+                    // Disk on purpose: a size for the message only, and an unreadable seam file
+                    // that is not on disk simply reports 0
                     let size = std::fs::metadata(&full_path).map(|m| m.len()).unwrap_or(0);
                     format!(
                         "'{}' is a binary file ({size} bytes), not text — there is nothing to read \
@@ -246,10 +263,10 @@ impl ReadTool {
             ));
         }
 
-        // Record that this session has now seen the file (any successful read counts) so the
-        // edit/write guards accept a subsequent mutation.
+        // Record the text the seam returned (any successful read counts) so the edit/write
+        // guards accept a subsequent mutation while the seam still serves that text.
         if let Some(tracker) = &self.tracker {
-            tracker.record(&cx.session_id, &full_path);
+            tracker.record_text(&cx.session_id, &full_path, &content);
         }
 
         ToolResultData::text(window(&lines, start, end, limit.is_some()))

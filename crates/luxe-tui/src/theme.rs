@@ -8,3 +8,4 @@
 
 pub mod styles;
 pub mod web;
+pub mod zed;

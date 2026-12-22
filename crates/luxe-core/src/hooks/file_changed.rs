@@ -53,6 +53,8 @@ pub struct FileChangedHook {
     outline: Option<Arc<dyn OutlineSource>>,
     /// Each file's size before the change being reported, by absolute path
     sizes: std::sync::Mutex<std::collections::HashMap<PathBuf, standards::SizeSnapshot>>,
+    /// Files an editor wrote and formatted itself, which this hook must not format again
+    editor_writes: Option<crate::text_files::EditorWrites>,
 }
 
 impl FileChangedHook {
@@ -69,7 +71,14 @@ impl FileChangedHook {
             baselines: std::sync::Mutex::default(),
             outline: None,
             sizes: std::sync::Mutex::default(),
+            editor_writes: None,
         }
+    }
+
+    /// Leave formatting to the editor for files it wrote, keeping the diagnostics.
+    pub fn with_editor_writes(mut self, writes: crate::text_files::EditorWrites) -> Self {
+        self.editor_writes = Some(writes);
+        self
     }
 
     /// Tell the agent when a change takes a file past 500 lines or a function past 20.
@@ -119,8 +128,12 @@ impl Hook for FileChangedHook {
         }
         debug!(path, operation, "file_changed: running formatter + diagnostics");
 
+        // The editor formats on save by its own settings; ours on top of it would fight them
+        let formatted_by_editor =
+            self.editor_writes.as_ref().is_some_and(|writes| writes.take(&path_buf));
+
         // Run the formatter if configured and a formatter exists for this language.
-        if let Some(registry) = &self.formatter_registry {
+        if let (Some(registry), false) = (&self.formatter_registry, formatted_by_editor) {
             if registry.formatter_for(&path_buf).is_some() {
                 debug!(path, "running formatter");
                 match crate::formatter::run_formatter(&path_buf, registry).await {

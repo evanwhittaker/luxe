@@ -22,11 +22,14 @@ mod settings;
 mod spend;
 #[cfg(test)]
 pub(crate) mod test_env;
+// Runs a `sh` command, so there is nothing for it to do on Windows
+#[cfg(all(test, unix))]
+pub(crate) mod test_model;
 use session::attach_session;
 pub(crate) use session::{
     open_elsewhere_now, resumed_session, IssueBinding, ResumeMode, WorktreeBinding,
 };
-pub(crate) use settings::{AgentSettings, CliOverrides};
+pub(crate) use settings::{AgentSettings, CliOverrides, FrontEnd};
 pub(crate) use spend::LoopSpendSink;
 mod tooling_summary;
 mod tools;
@@ -115,6 +118,24 @@ pub(crate) async fn build_engine(
     hook_registry: HookRegistry,
     ask: luxe_core::permission::AskResolution,
 ) -> anyhow::Result<EngineHandle> {
+    build_engine_for(settings, hook_registry, ask, FrontEnd::default()).await
+}
+
+/// The writes `files` hands to an editor that formats them, for the hook that formats on save.
+fn editor_writes_of(
+    files: Option<&dyn luxe_core::text_files::TextFiles>,
+) -> Option<luxe_core::text_files::EditorWrites> {
+    files?.editor_writes()
+}
+
+/// [`build_engine`] with what `front_end` brings: the editor's files, live progress (left off by
+/// every front-end that doesn't show it, so it sees no new events) and the editor's MCP servers.
+pub(crate) async fn build_engine_for(
+    settings: &AgentSettings,
+    hook_registry: HookRegistry,
+    ask: luxe_core::permission::AskResolution,
+    front_end: FrontEnd,
+) -> anyhow::Result<EngineHandle> {
     // Once, and then read: a load per block would be seven parses of the same two files, and seven
     // chances for them to disagree if one landed mid-edit.
     let config = luxe_core::config::Config::load(&settings.state_root);
@@ -142,9 +163,13 @@ pub(crate) async fn build_engine(
 
     // One warm LSP service backs both the tools and the diagnostics-on-edit hook.
     let lsp_service = build_lsp_service();
-    let (tool_registry, denied) = assemble_tools(settings, &config, lsp_service.clone()).await;
+    // Taken before `files` moves into the registry: the hook that formats on save must know which
+    // files an editor wrote and formatted itself
+    let editor_writes = editor_writes_of(front_end.files.as_deref());
+    let (tool_registry, denied) =
+        assemble_tools(settings, &config, lsp_service.clone(), front_end).await;
     let (hook_registry, session_end_budget) =
-        assemble_hooks(settings, &config, hook_registry, lsp_service, &todo_root);
+        assemble_hooks(settings, &config, hook_registry, lsp_service, &todo_root, editor_writes);
 
     let engine_config = EngineConfig {
         session_store: std::sync::RwLock::new(Box::new(store)),
@@ -243,12 +268,25 @@ async fn prepare_state_dirs(settings: &AgentSettings) -> anyhow::Result<PathBuf>
     Ok(todo_root)
 }
 
+/// `registry`, reporting a running tool's output so far when `stream` is set.
+fn with_progress_streaming(
+    registry: luxe_core::ToolRegistry,
+    stream: bool,
+) -> luxe_core::ToolRegistry {
+    if stream {
+        registry.with_progress_streaming()
+    } else {
+        registry
+    }
+}
+
 /// The tools this run has: the base set, any opt-in MCP servers, then the deny-list and the
 /// deferred tiers, and what was left out.
 async fn assemble_tools(
     settings: &AgentSettings,
     config: &luxe_core::config::Config,
     lsp_service: SharedLspService,
+    front_end: FrontEnd,
 ) -> (luxe_core::ToolRegistry, tools::ToolDenyReport) {
     // Base tools + any opt-in MCP servers from `.luxe/mcp.json`.
     let mut tool_registry = build_tool_registry(
@@ -257,7 +295,11 @@ async fn assemble_tools(
         lsp_service,
         settings.loop_driven,
     );
-    register_mcp_tools(&mut tool_registry, &settings.state_root).await;
+    if let Some(files) = front_end.files {
+        tool_registry = tool_registry.with_text_files(files);
+    }
+    tool_registry = with_progress_streaming(tool_registry, front_end.stream_progress);
+    register_mcp_tools(&mut tool_registry, &settings.state_root, front_end.mcp_servers).await;
     // Honor the config's per-tool deny-list (`luxe init` writes it) with this run's
     // `--no-tool`/`--with-tool` layered over it; essential tools stay.
     let denied = apply_tool_deny_list(
@@ -284,6 +326,7 @@ fn assemble_hooks(
     mut hook_registry: HookRegistry,
     lsp_service: SharedLspService,
     todo_root: &std::path::Path,
+    editor_writes: Option<luxe_core::text_files::EditorWrites>,
 ) -> (HookRegistry, std::time::Duration) {
     // Format-on-save + diagnostics-on-edit fire via the FileChanged hook that the edit/write
     // tools raise. We register it here (not via EngineConfig.formatter_registry) so it shares the
@@ -292,6 +335,7 @@ fn assemble_hooks(
         lsp_service,
         &settings.work_root,
         config.tools.format_on_save.unwrap_or(true),
+        editor_writes,
     )));
     // The checklist is the only view the user has of the plan, and it drifts one way: a model
     // opens one, works, finishes, and never marks anything. Told mid-turn, on the result of a call
@@ -418,6 +462,7 @@ fn build_file_changed_hook(
     lsp_service: SharedLspService,
     repo_root: &std::path::Path,
     format_on_save: bool,
+    editor_writes: Option<luxe_core::text_files::EditorWrites>,
 ) -> luxe_core::hooks::file_changed::FileChangedHook {
     let formatter = format_on_save.then(|| {
         luxe_core::formatter::FormatterRegistry::for_project(repo_root, project_tooling_allowed())
@@ -426,6 +471,9 @@ fn build_file_changed_hook(
         if env_disabled("LUXE_LSP_ON_EDIT") { None } else { Some(lsp_service) };
     let mut hook = luxe_core::hooks::file_changed::FileChangedHook::new(formatter, lsp)
         .with_diagnostics_store(shared_diagnostics_store());
+    if let Some(writes) = editor_writes {
+        hook = hook.with_editor_writes(writes);
+    }
     // The size standards the system prompt sets, said at the edit that crosses one
     if !env_disabled("LUXE_SIZE_CHECK") {
         hook = hook.with_outline(Arc::new(luxe_lsp::syntax::SyntaxOutline));

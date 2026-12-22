@@ -50,6 +50,7 @@ mod tests {
             event_tx,
             hook_ctx: None,
             question_broker: None,
+            text_files: None,
         }
     }
 

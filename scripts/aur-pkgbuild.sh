@@ -13,10 +13,12 @@ set -euo pipefail
 version="${1:?usage: aur-pkgbuild.sh <version> [out-dir]}"
 out="${2:-.}"
 release="https://github.com/evanwhittaker/luxe/releases/download/v${version}"
+# Releases before 0.2.0 shipped .tar.xz, so this writes a PKGBUILD for 0.2.0 or later only
+ext="tar.gz"
 
 # The release's own checksum for one target's archive
 checksum() {
-	curl -fsSL "${release}/luxe-cli-$1-unknown-linux-gnu.tar.xz.sha256" | cut -d' ' -f1
+	curl -fsSL "${release}/luxe-cli-$1-unknown-linux-gnu.${ext}.sha256" | cut -d' ' -f1
 }
 x86_64="$(checksum x86_64)"
 aarch64="$(checksum aarch64)"
@@ -38,8 +40,8 @@ provides=('luxe')
 conflicts=('luxe')
 # The release's binary as it was built and attested: not stripped again, no debug split
 options=('!strip' '!debug')
-source_x86_64=("luxe-cli-x86_64-\${pkgver}.tar.xz::https://github.com/evanwhittaker/luxe/releases/download/v\${pkgver}/luxe-cli-x86_64-unknown-linux-gnu.tar.xz")
-source_aarch64=("luxe-cli-aarch64-\${pkgver}.tar.xz::https://github.com/evanwhittaker/luxe/releases/download/v\${pkgver}/luxe-cli-aarch64-unknown-linux-gnu.tar.xz")
+source_x86_64=("luxe-cli-x86_64-\${pkgver}.${ext}::https://github.com/evanwhittaker/luxe/releases/download/v\${pkgver}/luxe-cli-x86_64-unknown-linux-gnu.${ext}")
+source_aarch64=("luxe-cli-aarch64-\${pkgver}.${ext}::https://github.com/evanwhittaker/luxe/releases/download/v\${pkgver}/luxe-cli-aarch64-unknown-linux-gnu.${ext}")
 sha256sums_x86_64=('${x86_64}')
 sha256sums_aarch64=('${aarch64}')
 

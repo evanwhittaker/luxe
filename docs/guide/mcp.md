@@ -47,6 +47,24 @@ disabled ones included, and marks a project's entries `not started (project)`, w
 luxe also reads `~/.config/mcp/mcp.json`, and a project's `.mcp.json` and `.luxe/mcp.json`. Where
 two files name the same server, the project's wins.
 
+### From your editor
+
+When luxe runs in [Zed](zed.md) or another editor over ACP, the MCP servers you set up in the
+editor come with each session, so one you added there needs no second copy in `mcp.json`. Where
+your config and the editor name the same server, your config wins. A name with a space or a symbol
+becomes a dash: `My DB` is `My-DB`.
+
+luxe treats them like servers in your own config, since you set them up. Zed starts a project's own
+servers, from `.zed/settings.json`, only once you trust the folder. Their calls ask permission like
+any server's.
+
+- **Values as sent.** luxe uses an editor server's `env` and `headers` as the editor sent them and
+  fills in no `${VAR}`. Every header value, and each `env` value whose name holds `KEY`, `TOKEN`,
+  `SECRET`, `PASSWORD`, `CREDENTIAL`, `AUTH` or `DSN`, is hidden from what luxe shows and logs, like
+  your own keys. None of it is saved.
+- **Transports.** luxe takes local servers and remote ones over HTTP. A server on the older SSE
+  transport is skipped, and luxe logs which.
+
 ### Server settings
 
 | Key | Does |

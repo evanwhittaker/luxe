@@ -30,23 +30,36 @@ pub(super) fn should_show_dashboard(
     config.dashboard_shown()
 }
 
+/// Whether the run begins on something to do already — an issue, a pull request, or a view it was
+/// launched for — so the start screen's menu of other things is in the way.
+pub(super) fn started_on_work(
+    settings: &crate::engine_setup::AgentSettings,
+    launched_on_view: bool,
+) -> bool {
+    settings.issue.is_some() || settings.pull_request.is_some() || launched_on_view
+}
+
 /// Run the TUI mode against a fully-wired engine.
 ///
 /// The loop exists for the one exit that comes back: opening a file in `$EDITOR` and returning to
 /// the surface that asked. Everything else leaves the process, and the project a run works on is
 /// fixed the moment [`super::enter_project`] answers.
+///
+/// `view` is a launch for one view (`luxe review`, `luxe github`): the first lap opens on it, with
+/// no start screen in the way, and every later lap opens as it otherwise would.
 pub(super) async fn run_tui(
     mut settings: crate::engine_setup::AgentSettings,
+    view: Option<luxe_tui::main_loop::Opening>,
 ) -> anyhow::Result<()> {
     use luxe_core::config::Config;
-    use luxe_tui::main_loop::{self, Opening};
+    use luxe_tui::main_loop;
 
     let mut show_dashboard = should_show_dashboard(
         &Config::load(&settings.state_root),
         &settings.resume,
-        settings.issue.is_some() || settings.pull_request.is_some(),
+        started_on_work(&settings, view.is_some()),
     );
-    let mut carried = Carried::default();
+    let mut carried = Carried { view, ..Carried::default() };
 
     loop {
         let dashboard = match show_dashboard {
@@ -84,12 +97,7 @@ pub(super) async fn run_tui(
             event_rx,
             engine_tx.clone(),
             status,
-            match (carried.fixing.take(), dashboard, carried.resumed.take()) {
-                (Some(launch), _, _) => Opening::FixPullRequest(launch),
-                (None, Some(dashboard), _) => Opening::Dashboard(Box::new(dashboard)),
-                (None, None, Some(launch)) => Opening::Resumed(launch),
-                (None, None, None) => Opening::Chat,
-            },
+            opening_for(&mut carried, dashboard),
             catalogs,
             Some(auth_service()),
             false,
@@ -111,11 +119,41 @@ pub(super) async fn run_tui(
 
 /// What one lap of the loop hands the next.
 #[derive(Default)]
-struct Carried {
+pub(super) struct Carried {
+    /// The one view this run was launched for, until the first lap takes it
+    view: Option<luxe_tui::main_loop::Opening>,
     /// A pull request checked out to fix, with the comments that go with it
-    fixing: Option<luxe_tui::main_loop::FixLaunch>,
+    pub(super) fixing: Option<luxe_tui::main_loop::FixLaunch>,
     /// What the reader carried out of the session or start screen they left for another
-    resumed: Option<luxe_tui::main_loop::ResumeLaunch>,
+    pub(super) resumed: Option<luxe_tui::main_loop::ResumeLaunch>,
+}
+
+impl Carried {
+    /// A run launched for one view.
+    #[cfg(test)]
+    pub(super) fn with_view(view: luxe_tui::main_loop::Opening) -> Self {
+        Self { view: Some(view), ..Self::default() }
+    }
+}
+
+/// What this lap opens on, taking what it carries so the next lap doesn't repeat it.
+///
+/// A launch for one view comes first: it is the reader's explicit request, and the sessions the
+/// other launches carry are ones that run after leaving it.
+pub(super) fn opening_for(
+    carried: &mut Carried,
+    dashboard: Option<luxe_tui::dashboard::DashboardState>,
+) -> luxe_tui::main_loop::Opening {
+    use luxe_tui::main_loop::Opening;
+    let (view, fixing, resumed) =
+        (carried.view.take(), carried.fixing.take(), carried.resumed.take());
+    match (view, fixing, dashboard, resumed) {
+        (Some(view), ..) => view,
+        (None, Some(launch), ..) => Opening::FixPullRequest(launch),
+        (None, None, Some(dashboard), _) => Opening::Dashboard(Box::new(dashboard)),
+        (None, None, None, Some(launch)) => Opening::Resumed(launch),
+        (None, None, None, None) => Opening::Chat,
+    }
 }
 
 /// What the loop does once the surface has exited.

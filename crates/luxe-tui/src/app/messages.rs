@@ -11,6 +11,7 @@ pub(crate) mod changes;
 pub(crate) mod files;
 mod focus;
 pub(super) mod github_post;
+pub(crate) mod launch_view;
 pub(super) mod pull_request_fix;
 pub(crate) mod pull_request_opening;
 pub(super) mod review;
@@ -137,7 +138,7 @@ fn reduce_inner(app: &mut App, msg: Msg) {
             }
         }
         Msg::TerminalResized { width, height } => resize(app, width, height),
-        Msg::ExitGuidedReview => super::navigation::exit_guided_review(app),
+        Msg::ExitGuidedReview => super::navigation::close_guided_review_as_reader(app),
         Msg::GuidedReviewSelectDiffRow(_)
         | Msg::GuidedReviewSelectFile(_)
         | Msg::GuidedReviewToggleFileFold(_)

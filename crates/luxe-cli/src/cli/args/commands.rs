@@ -13,6 +13,10 @@ pub(crate) enum SubCommand {
     Doctor,
     /// Set luxe up: a theme, a provider, the tools and the start screen.
     Init(InitArgs),
+    /// Open luxe straight on Guided Review, and leave when it closes.
+    Review(ReviewArgs),
+    /// Open luxe straight on the GitHub view, and leave when it closes.
+    Github,
     /// Join a session another luxe on this machine is running, speaking the `--rpc` protocol on
     /// stdin and stdout.
     Join(JoinArgs),
@@ -31,6 +35,15 @@ pub(crate) enum SubCommand {
     Update(UpdateArgs),
     /// Summarize a `LUXE_WIRE_LOG` capture.
     Wire(WireArgs),
+}
+
+/// Review arguments.
+#[derive(Parser, Debug)]
+pub(crate) struct ReviewArgs {
+    /// What to review, in the words `/diff` takes: `base <ref>`, `commit <oid>` or
+    /// `pr <number or URL>`. Without any, the uncommitted work.
+    #[arg(value_name = "SOURCE")]
+    pub(crate) source: Vec<String>,
 }
 
 /// Update arguments.

@@ -266,10 +266,10 @@ pub(super) fn sentence(error: &GitHubError) -> String {
             format!("GitHub did not answer within {}s.", after.as_secs())
         }
         GitHubError::Run { source, .. } => format!("Could not run `gh`: {source}."),
-        GitHubError::Unreadable(_) => {
-            "`gh` answered with something luxe could not read. Updating the GitHub CLI may fix it."
-                .into()
-        }
+        GitHubError::Unreadable(source) => format!(
+            "`gh` answered with something luxe could not read ({source}). Updating the GitHub CLI \
+             may fix it."
+        ),
         GitHubError::RateLimited => {
             "GitHub's rate limit for this account is spent, so nothing was posted. It refills \
              within the hour."
@@ -279,5 +279,20 @@ pub(super) fn sentence(error: &GitHubError) -> String {
             format!("GitHub refused the review: {}.", reasons.join("; "))
         }
         GitHubError::Failed { message } => format!("`gh` failed: {message}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A reply that doesn't parse names what was wrong with it, so a report can say which field
+    /// broke.
+    #[test]
+    fn an_unreadable_reply_names_the_parse_error() {
+        let error = GitHubError::Unreadable(serde_json::from_str::<u8>("x").unwrap_err());
+        let text = sentence(&error);
+        assert!(text.contains("expected value at line 1 column 1"), "{text}");
+        assert!(text.contains("Updating the GitHub CLI"), "{text}");
     }
 }

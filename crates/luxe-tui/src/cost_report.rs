@@ -13,7 +13,7 @@ use luxe_core::usage::{format_tokens, SessionUsage, UsageTotals};
 
 /// Renders the session's spend as a system block, with the plan's remaining allowance when the
 /// provider reports one.
-pub(crate) fn render_with_plan(
+pub fn render_with_plan(
     usage: &SessionUsage,
     plan: Option<&luxe_core::provider::PlanUsage>,
 ) -> String {

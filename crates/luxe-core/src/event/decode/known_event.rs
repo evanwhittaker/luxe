@@ -353,6 +353,7 @@ pub(super) enum KnownEvent {
     },
     SessionsRefreshed(Vec<String>),
     WorkspaceRefreshRequested,
+    CommandFinished,
     TerminalFocusChanged {
         focused: bool,
     },

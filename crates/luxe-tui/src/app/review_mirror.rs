@@ -55,6 +55,8 @@ pub struct ReviewMirror {
     pub(crate) pending_file: Option<String>,
     /// Whether the review being prepared opens by itself once whole, rather than offering
     pub open_when_ready: bool,
+    /// Set when luxe was launched to show one view and leave with it; see `launch_view`.
+    pub(crate) launch_only: Option<crate::app::messages::launch_view::LaunchOnly>,
 }
 
 impl ReviewMirror {

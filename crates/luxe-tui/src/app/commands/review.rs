@@ -252,7 +252,7 @@ pub(in crate::app) fn refresh_guided_review(app: &mut App) {
     }
 }
 
-pub(in crate::app) fn parse_review_target(
+pub(crate) fn parse_review_target(
     arguments: Option<&str>,
     last_turn_target: Option<&(String, String)>,
 ) -> Result<ReviewTarget, &'static str> {

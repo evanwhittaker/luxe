@@ -28,6 +28,7 @@ use std::path::Path;
 use std::sync::Arc;
 use tracing::{debug, warn};
 
+pub use args::target_paths;
 use args::{normalize, EditSpec};
 use locate::{line_of, locate, LocateError, MatchKind};
 
@@ -295,9 +296,10 @@ impl EditTool {
         cx: &ToolContext,
         full_path: &Path,
         shown: &str,
+        current: Option<&str>,
     ) -> Result<(), ToolResultData> {
         let Some(tracker) = &self.tracker else { return Ok(()) };
-        match tracker.status(&cx.session_id, full_path) {
+        match tracker.status_text(&cx.session_id, full_path, current) {
             ReadStatus::Unseen => Err(ToolResultData::error(format!(
                 "Error: no read of '{shown}' is on record for this luxe run \
                  ({READ_BEFORE_EDIT}). The record is per process, so a resumed \
@@ -311,6 +313,29 @@ impl EditTool {
             ))),
             ReadStatus::Current => Ok(()),
         }
+    }
+}
+
+impl EditTool {
+    /// The file's text through the seam, once the read guard accepts it.
+    ///
+    /// Read before the guard, because a record of seam text is judged against what the seam
+    /// serves now.
+    async fn read_guarded(
+        &self,
+        cx: &ToolContext,
+        full_path: &Path,
+        shown: &str,
+    ) -> Result<String, ToolResultData> {
+        let read = cx.files().read_text(full_path).await;
+        self.check_read_guard(cx, full_path, shown, read.as_deref().ok())?;
+        read.map_err(|problem| {
+            warn!(path = %full_path.display(), error = %problem, "failed to read file for edit");
+            ToolResultData::error(format!(
+                "Error reading file '{}': {problem}",
+                luxe_core::paths::display(full_path)
+            ))
+        })
     }
 }
 
@@ -375,22 +400,13 @@ impl Tool for EditTool {
         };
 
         let full_path = cx.cwd.join(&*luxe_core::paths::native(&request.path));
-
-        if let Err(refusal) = self.check_read_guard(cx, &full_path, &request.path) {
-            return refusal;
-        }
+        let files = cx.files();
 
         debug!(path = %full_path.display(), edits = request.edits.len(), "editing file");
 
-        let content = match std::fs::read_to_string(&full_path) {
+        let content = match self.read_guarded(cx, &full_path, &request.path).await {
             Ok(content) => content,
-            Err(problem) => {
-                warn!(path = %full_path.display(), error = %problem, "failed to read file for edit");
-                return ToolResultData::error(format!(
-                    "Error reading file '{}': {problem}",
-                    luxe_core::paths::display(&full_path)
-                ));
-            }
+            Err(refusal) => return refusal,
         };
 
         // Speak the file's line endings on both sides. The whole-line relaxation trims a stray `\r`
@@ -428,9 +444,7 @@ impl Tool for EditTool {
         let diff = crate::diff_preview::ranges_diff(&content, &preview);
         let result = apply(&content, &planned);
 
-        if let Err(problem) =
-            luxe_core::fs_atomic::replace_keeping_mode(&full_path, result.as_bytes())
-        {
+        if let Err(problem) = files.write_text(&full_path, &result).await {
             warn!(path = %full_path.display(), error = %problem, "failed to write edited file");
             return ToolResultData::error(format!(
                 "Error writing file '{}': {problem}",
@@ -444,7 +458,8 @@ impl Tool for EditTool {
 
         // Format-on-save may have rewritten what was just written, and the next edit is matched
         // against the file, not against the call: preview what is there now
-        let formatted = std::fs::read_to_string(&full_path).ok().filter(|now| *now != result);
+        let now = files.read_text(&full_path).await.ok();
+        let formatted = now.clone().filter(|now| *now != result);
         let diff = match &formatted {
             Some(now) => crate::diff_preview::texts_diff(&content, now),
             None => diff,
@@ -453,7 +468,10 @@ impl Tool for EditTool {
         // Refresh the fingerprint AFTER format-on-save so a follow-up edit to the same file
         // doesn't false-trip the staleness guard on the formatter's own change.
         if let Some(tracker) = &self.tracker {
-            tracker.record(&cx.session_id, &full_path);
+            match &now {
+                Some(text) => tracker.record_text(&cx.session_id, &full_path, text),
+                None => tracker.record(&cx.session_id, &full_path),
+            }
         }
 
         let summary = render_summary(
