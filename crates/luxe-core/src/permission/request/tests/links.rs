@@ -156,6 +156,29 @@ fn always_for_a_link_out_covers_its_target() {
     assert_eq!(engine.decide(&request), Allow, "{:?}", request.always);
 }
 
+/// Breaks if "always" on a search through a link covers only the folder as written. Two cases: a
+/// link in the project to a folder outside it, and an outside path that itself goes through a link,
+/// as `/tmp` does on macOS, where every later search there would ask again.
+#[test]
+fn always_for_a_search_through_a_link_covers_its_target() {
+    let at = layout();
+    std::fs::create_dir_all(at.outside.join("real/sub")).expect("real");
+    symlink(at.outside.join("real"), at.project.join("elsewhere")).expect("in-project link");
+    symlink(at.outside.join("real"), at.outside.join("alias")).expect("outside link");
+    let alias = at.outside.join("alias").to_string_lossy().into_owned();
+    for scope in ["elsewhere".to_string(), alias] {
+        let mut engine = guardrails();
+        let search = |path: String| {
+            build_request("grep", &json!({"pattern": "x", "path": path}), &at.project)
+        };
+        let request = search(scope.clone());
+        assert_eq!(engine.decide(&request), Ask, "{scope}");
+        engine.approve(request.always.clone());
+        assert_eq!(engine.decide(&request), Allow, "{scope}: {:?}", request.always);
+        assert_eq!(engine.decide(&search(format!("{scope}/sub"))), Allow, "{scope}/sub");
+    }
+}
+
 /// Breaks if the external-work record and the guard disagree: a write through a link out of the
 /// project changes the file outside, so that is the one recorded.
 #[test]
