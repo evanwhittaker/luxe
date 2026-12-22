@@ -13,4 +13,3 @@
      97 crates/luxe-cli/src/cli/headless.rs headless_json_event  # one arm per `Event` the JSON stream reports, each building its small object
      93 crates/luxe-core/src/engine/turn/stream.rs read_stream  # one match over provider events whose arms share the accumulating reply and `break` the loop; the arms that did more are helpers
      85 crates/luxe-lsp/src/tools/navigation.rs dispatch  # one arm per navigation action over the same arguments, each a call into its handler
-     84 crates/luxe-providers/src/anthropic/sse.rs map_anthropic_event  # one arm per wire event type, each mapping fields onto a `ProviderEvent`

@@ -87,8 +87,7 @@ impl Engine {
     /// Commits an assistant reply and everything that follows from it: the usage entry chained
     /// after the call it paid for, the `MessageCommitted` event, and the truncation warning.
     ///
-    /// A call that produced nothing commits nothing — see [`ReplyOutcome::Nothing`] — but still
-    /// flushes its usage, because a call that was billed is spend whatever came back.
+    /// A call without an answer still keeps its signed reasoning and any billed usage.
     pub(super) async fn commit_assistant_reply(
         &self,
         leaf: EntryId,
@@ -99,6 +98,7 @@ impl Engine {
         let truncated_tool_args = reply.has_truncated_tool_args();
         let stop_reason = reply.stop_reason.clone();
         let tool_calls = reply.tool_calls.clone();
+        let no_answer = reply.text.trim().is_empty() && tool_calls.is_empty();
         // Only a remediation or a drafting turn has anything that reads the answer text back
         let text = (is_remediation
             || self.read_only == Some(crate::engine::read_only::ReadOnlyTurn::Drafting))
@@ -106,7 +106,10 @@ impl Engine {
 
         let blocks = reply.into_blocks();
         if blocks.is_empty() {
-            return Ok(ReplyOutcome::Nothing { leaf: self.flush_usage(leaf).await });
+            return Ok(ReplyOutcome::Nothing {
+                leaf: self.flush_usage(leaf).await,
+                reasoning_only: false,
+            });
         }
         let message = Message { role: Role::Assistant, content: blocks };
         let sid = self.current_session_id().await;
@@ -130,6 +133,9 @@ impl Engine {
                 truncated_tool_args, "assistant response truncated; raise this model's max_tokens"
             );
         }
+        if no_answer {
+            return Ok(ReplyOutcome::Nothing { leaf, reasoning_only: true });
+        }
         Ok(ReplyOutcome::Committed(CommittedReply {
             leaf,
             entry_id,
@@ -139,21 +145,24 @@ impl Engine {
         }))
     }
 
-    /// Reports a provider call that came back with nothing, and says why the turn stops.
-    ///
-    /// A cancel is the user's own doing and the UI has already said so; anything else is the
-    /// model answering with silence, which looked exactly like luxe hanging — the spinner
-    /// stopped, no message appeared, and the next thing the reader saw was a `400` from the turn
-    /// after it.
-    pub(super) async fn report_empty_reply(&self, event_tx: &mpsc::Sender<Event>) -> StopReason {
+    /// Distinguishes a turn that stopped without answering from one the reader canceled.
+    pub(super) async fn report_empty_reply(
+        &self,
+        reasoning_only: bool,
+        event_tx: &mpsc::Sender<Event>,
+    ) -> StopReason {
         if self.is_cancelled() {
             debug!("the provider stream was dropped by a cancel before it produced anything");
             return StopReason::Other("cancelled".to_string());
         }
         let used = self.last_context_tokens.load(std::sync::atomic::Ordering::Relaxed);
         let window = self.effective_model().await.context_window;
-        warn!(used, window, "the provider returned an empty response; nothing was committed");
-        let _ = event_tx.send(Event::Error(empty_reply_message(used, window))).await;
+        warn!(
+            used,
+            window, reasoning_only, "the provider response contained no answer or tool call"
+        );
+        let _ =
+            event_tx.send(Event::Error(empty_reply_message(used, window, reasoning_only))).await;
         StopReason::Other("empty response".to_string())
     }
 
@@ -270,18 +279,20 @@ impl Engine {
 /// What an empty reply tells the reader. Near a full window the silence is most likely the model
 /// having no room left to answer in, and retrying the same message fails the same way until
 /// `/compact` makes room.
-fn empty_reply_message(used: u32, window: u32) -> String {
+fn empty_reply_message(used: u32, window: u32, reasoning_only: bool) -> String {
+    let outcome = if reasoning_only {
+        "the model returned thinking but no answer or tool call"
+    } else {
+        "the model returned an empty response"
+    };
     let nearly_full = window > 0 && u64::from(used) * 10 >= u64::from(window) * 9;
     if !nearly_full {
-        return "the model returned an empty response — no text, no tool call. Nothing was added \
-                to the conversation; send your message again to retry."
-            .to_string();
+        return format!("{outcome}. Your message was saved. Ask it to continue, or try another model if it keeps happening.");
     }
     let percent = (u64::from(used) * 100 / u64::from(window)).min(100);
     format!(
-        "the model returned an empty response, most likely because the context window is full \
-         ({percent}% used). Run /compact to summarize the conversation, then send your message \
-         again."
+        "{outcome}. The context window is nearly full ({percent}% used). Run /compact to \
+         summarize the conversation, then ask the model to continue."
     )
 }
 
@@ -292,21 +303,21 @@ mod tests {
     /// The silence at a full window looked like a retryable blip, and every retry failed alike.
     #[test]
     fn an_empty_reply_at_a_full_window_points_at_compact() {
-        let message = empty_reply_message(195_000, 200_000);
+        let message = empty_reply_message(195_000, 200_000, false);
         assert!(message.contains("/compact") && message.contains("97% used"), "{message}");
     }
 
     #[test]
-    fn an_empty_reply_with_room_left_says_retry() {
-        let message = empty_reply_message(100_000, 200_000);
-        assert!(!message.contains("/compact") && message.contains("again to retry"), "{message}");
+    fn an_empty_reply_with_room_left_suggests_continuing() {
+        let message = empty_reply_message(100_000, 200_000, false);
+        assert!(!message.contains("/compact") && message.contains("another model"), "{message}");
     }
 
     /// Before a first measurement, or for a model whose window is unknown, there is nothing to
     /// blame the silence on.
     #[test]
     fn an_unmeasured_window_is_not_called_full() {
-        assert!(!empty_reply_message(0, 0).contains("/compact"));
-        assert!(!empty_reply_message(5_000, 0).contains("/compact"));
+        assert!(!empty_reply_message(0, 0, false).contains("/compact"));
+        assert!(!empty_reply_message(5_000, 0, false).contains("/compact"));
     }
 }

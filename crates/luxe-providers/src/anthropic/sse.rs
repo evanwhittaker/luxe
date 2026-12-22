@@ -27,6 +27,32 @@ pub(crate) fn parse_anthropic_sse_text(text: &str) -> Vec<ProviderEvent> {
 pub(crate) struct AnthropicDecoder {
     usage: luxe_core::provider::Usage,
     have_usage: bool,
+    finished: bool,
+    request_id: Option<String>,
+}
+
+impl AnthropicDecoder {
+    pub(super) fn new(request_id: Option<String>) -> Self {
+        Self { request_id, ..Self::default() }
+    }
+
+    fn finish_message(
+        &mut self,
+        reason: StopReason,
+        final_output_tokens: Option<u32>,
+        out: &mut Vec<ProviderEvent>,
+    ) {
+        if self.finished {
+            return;
+        }
+        self.finished = true;
+        tracing::debug!(?self.request_id, ?reason, ?final_output_tokens, "Anthropic stream ended");
+        if self.have_usage {
+            self.usage.total_tokens = self.usage.prompt_tokens + self.usage.completion_tokens;
+            out.push(ProviderEvent::Usage(self.usage.clone()));
+        }
+        out.push(ProviderEvent::Done { reason });
+    }
 }
 
 impl crate::sse::SseDecoder for AnthropicDecoder {
@@ -60,14 +86,12 @@ impl crate::sse::SseDecoder for AnthropicDecoder {
                     }
                     self.have_usage = true;
                 }
-                if self.have_usage {
-                    self.usage.total_tokens =
-                        self.usage.prompt_tokens + self.usage.completion_tokens;
-                    out.push(ProviderEvent::Usage(self.usage.clone()));
-                    self.have_usage = false;
+                let output = delta.usage.as_ref().and_then(|usage| usage.output_tokens);
+                if let Some(reason) = delta.stop_reason() {
+                    self.finish_message(reason, output, out);
                 }
-                out.extend(map_anthropic_event(AnthropicSseEvent::MessageDelta(delta)));
             }
+            AnthropicSseEvent::MessageStop => self.finish_message(StopReason::EndTurn, None, out),
             other => out.extend(map_anthropic_event(other)),
         }
     }
@@ -125,8 +149,10 @@ pub(crate) fn parse_sse_event(event_str: &str) -> Option<AnthropicSseEvent> {
 /// engine reads.
 pub(crate) fn map_anthropic_event(event: AnthropicSseEvent) -> Option<ProviderEvent> {
     Some(match event {
-        // Its usage is read by `AnthropicDecoder::record`, which never hands it on
-        AnthropicSseEvent::MessageStart(_) => return None,
+        // Stream-level events are handled by the stateful decoder.
+        AnthropicSseEvent::MessageStart(_)
+        | AnthropicSseEvent::MessageDelta(_)
+        | AnthropicSseEvent::MessageStop => return None,
         AnthropicSseEvent::ContentBlockStart(block) => {
             // Use Anthropic's own content-block index so a tool call's later `input_json_delta`
             // chunks match the `ToolCallStart` they belong to (a per-event counter does NOT match).
@@ -187,21 +213,6 @@ pub(crate) fn map_anthropic_event(event: AnthropicSseEvent) -> Option<ProviderEv
         AnthropicSseEvent::ContentBlockStop(stop) => {
             ProviderEvent::ToolCallEnd { index: stop.index }
         }
-        AnthropicSseEvent::MessageDelta(delta) => {
-            let stop_reason = delta
-                .stop_reason
-                .or_else(|| delta.delta.as_ref().and_then(|d| d.stop_reason.clone()));
-            let reason = match stop_reason.as_deref() {
-                Some("end_turn") | None => StopReason::EndTurn,
-                Some("max_tokens") => StopReason::Length,
-                Some("tool_use") => StopReason::ToolCall,
-                // The model declined, which is not the same as finishing
-                Some("refusal") => StopReason::ContentFilter,
-                Some(other) => StopReason::Other(other.to_string()),
-            };
-            ProviderEvent::Done { reason }
-        }
-        AnthropicSseEvent::MessageStop => ProviderEvent::Done { reason: StopReason::EndTurn },
         AnthropicSseEvent::Error(error) => {
             let inner = error.error.as_ref();
             let kind = inner.and_then(|inner| inner.r#type.as_deref()).map_or_else(
@@ -367,6 +378,23 @@ pub(crate) struct AnthropicMessageDelta {
     /// Final output-token count for the message.
     #[serde(default)]
     pub(crate) usage: Option<AnthropicUsage>,
+}
+
+impl AnthropicMessageDelta {
+    fn stop_reason(&self) -> Option<StopReason> {
+        // A delta can carry usage without ending the message.
+        let reason = self
+            .stop_reason
+            .as_deref()
+            .or_else(|| self.delta.as_ref().and_then(|delta| delta.stop_reason.as_deref()))?;
+        Some(match reason {
+            "end_turn" => StopReason::EndTurn,
+            "max_tokens" => StopReason::Length,
+            "tool_use" => StopReason::ToolCall,
+            "refusal" => StopReason::ContentFilter,
+            other => StopReason::Other(other.to_string()),
+        })
+    }
 }
 
 /// Inner message delta structure.
