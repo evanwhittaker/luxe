@@ -20,6 +20,9 @@ targets = [
     "x86_64-pc-windows-msvc",
 ]
 installers = ["shell", "powershell", "homebrew"]
+# Not dist's `.tar.xz`: the ACP Registry, which editors install luxe from, takes only zip and gzip
+# or bzip2 tarballs
+unix-archive = ".tar.gz"
 # Not `~/.cargo/bin`, dist's default: a copy there reads as a cargo install, and `luxe update`
 # would rebuild it from source with a toolchain the installer's users may not have
 install-path = ["$LUXE_INSTALL_DIR/", "~/.local/bin"]

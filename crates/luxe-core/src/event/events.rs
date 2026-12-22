@@ -541,8 +541,9 @@ pub enum Event {
     SessionsRefreshed(Vec<String>),
     /// Project-local workspace refresh was explicitly requested.
     WorkspaceRefreshRequested,
-    /// The terminal gained or lost focus. GitHub refreshes pace on it: one nobody has looked at in a
-    /// while is checked less often, and one coming back is checked at once.
+    /// `CompactNow`, `RequestContextComposition` or `NewSession` ran to its end, after its result.
+    CommandFinished,
+    /// The terminal gained or lost focus, which paces GitHub refreshes: less often unwatched.
     TerminalFocusChanged { focused: bool },
     /// Project-local workspace summary changed.
     WorkspaceUpdated(Box<WorkspaceSnapshot>),
@@ -594,8 +595,7 @@ pub enum Event {
         session_id: String,
         /// Project root the agent was opened in.
         cwd: String,
-        /// Whether this session accepts actions that publish to GitHub (`--github-writes`), so a
-        /// client can hide what would only be refused.
+        /// Whether this session accepts GitHub-publishing actions (`--github-writes`).
         #[serde(default)]
         github_writes: bool,
     },

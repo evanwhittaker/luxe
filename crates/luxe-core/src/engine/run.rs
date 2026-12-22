@@ -85,7 +85,7 @@ impl Engine {
                 report @ (Action::FocusChanged { .. } | Action::CustomRowWidths(_)) => {
                     echo_front_end_report(report, &event_tx).await
                 }
-                Action::NewSession => self.new_session(&event_tx).await,
+                Action::NewSession => self.new_session_command(&event_tx).await,
                 Action::LoadGuidedReview { request_id, target } => {
                     self.handle_load_guided_review(request_id, target, &event_tx).await;
                 }
@@ -306,6 +306,7 @@ impl Engine {
                 let _ = event_tx.send(Event::Error(format!("context report: {error}"))).await;
             }
         }
+        let _ = event_tx.send(Event::CommandFinished).await;
     }
 
     async fn compact_on_demand(
@@ -320,6 +321,7 @@ impl Engine {
             let _ = event_tx.send(Event::Error(format!("compact: {error}"))).await;
         }
         self.steers_after_compaction().await;
+        let _ = event_tx.send(Event::CommandFinished).await;
     }
 
     async fn open_picker(

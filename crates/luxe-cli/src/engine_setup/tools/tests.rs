@@ -281,7 +281,7 @@ async fn mcp_is_core_when_a_server_is_registered_and_absent_when_none_is() {
     let tier_of_mcp = |root: std::path::PathBuf| async move {
         let lsp = super::super::services::build_lsp_service();
         let mut registry = super::build_tool_registry(&root, &root, lsp, false);
-        super::register_mcp_tools(&mut registry, &root).await;
+        super::register_mcp_tools(&mut registry, &root, Vec::new()).await;
         super::apply_lazy_tools(&mut registry, &root);
         let statuses = super::collect_tool_statuses(&registry, Vec::new());
         let catalog: Vec<String> =
@@ -317,6 +317,53 @@ async fn mcp_is_core_when_a_server_is_registered_and_absent_when_none_is() {
         "an explicit list still outranks it"
     );
     std::env::remove_var("LUXE_CORE_TOOLS");
+    std::env::remove_var("XDG_CONFIG_HOME");
+}
+
+/// A stdio server called `id` that runs `command`, as an editor sends it.
+fn editor_server(id: &str, command: &str) -> luxe_core::mcp_client::McpServerConfig {
+    luxe_core::mcp_client::McpServerConfig {
+        id: id.to_string(),
+        transport: luxe_core::mcp_client::McpTransport::Stdio {
+            command: command.to_string(),
+            args: Vec::new(),
+            cwd: None,
+            env: Default::default(),
+        },
+        enabled: true,
+        from_editor: true,
+        ..Default::default()
+    }
+}
+
+/// An editor's servers join luxe's own, and on a shared id yours wins: you set it up in luxe, and
+/// two servers under one name would split its calls.
+#[test]
+fn an_editors_servers_join_luxes_and_luxes_win_a_shared_id() {
+    let own = vec![luxe_core::mcp_client::McpServerConfig {
+        from_editor: false,
+        ..editor_server("db", "from-luxe")
+    }];
+    let editor = vec![editor_server("db", "from-editor"), editor_server("asana", "npx")];
+    let joined = super::joined_servers(own, editor);
+    let shown: Vec<(&str, bool)> =
+        joined.iter().map(|server| (server.id.as_str(), server.from_editor)).collect();
+    assert_eq!(shown, [("db", false), ("asana", true)]);
+}
+
+/// An editor's server alone is enough for the `mcp` tool: a project with no MCP config of its own
+/// still reaches what the editor set up.
+#[tokio::test]
+async fn an_editors_server_alone_registers_the_mcp_tool() {
+    let home = tempfile::tempdir().expect("temp home");
+    std::env::set_var("XDG_CONFIG_HOME", home.path());
+    let project = tempfile::tempdir().expect("temp project");
+    let root = project.path().to_path_buf();
+    let lsp = super::super::services::build_lsp_service();
+    let mut registry = super::build_tool_registry(&root, &root, lsp, false);
+    super::register_mcp_tools(&mut registry, &root, vec![editor_server("asana", "true")]).await;
+    let statuses = super::collect_tool_statuses(&registry, Vec::new());
+    assert!(statuses.iter().any(|status| status.name == "mcp"));
     std::env::remove_var("XDG_CONFIG_HOME");
 }
 

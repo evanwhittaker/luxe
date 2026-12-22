@@ -1,8 +1,9 @@
 use super::headless::headless_json_event;
-use super::tui::should_show_dashboard;
+use super::tui::{opening_for, should_show_dashboard, started_on_work, Carried};
 use super::worktree::{generated_branch, worktree_branch, worktree_notice};
 use crate::engine_setup::ResumeMode;
 use luxe_core::config::Config;
+use luxe_tui::main_loop::Opening;
 
 #[test]
 fn should_show_dashboard_default() {
@@ -42,6 +43,103 @@ fn should_hide_dashboard_when_started_on_an_issue_or_a_pull_request() {
         ..Default::default()
     };
     assert!(!should_show_dashboard(&config, &ResumeMode::New, true));
+}
+
+/// What the TUI opens on, in the order the launch asks for it. Each case names the one thing that
+/// should win, with everything below it also on offer: a launch for one view is the reader's
+/// explicit request, so it beats a pull request to fix, a resumed session and the start screen.
+#[test]
+fn a_view_launch_outranks_every_other_opening() {
+    let target = luxe_core::guided_review::ReviewTarget::WorkingTree;
+    let fix = luxe_tui::main_loop::FixLaunch { number: 7, carried: Vec::new() };
+    let resumed = luxe_tui::main_loop::ResumeLaunch {
+        session: "s".into(),
+        draft: String::new(),
+        images: Vec::new(),
+    };
+    let mut carried = Carried::with_view(Opening::Review(target.clone()));
+    carried.fixing = Some(fix);
+    carried.resumed = Some(resumed);
+    let screen = Some(luxe_tui::dashboard::DashboardState::new(Vec::new()));
+    assert!(matches!(opening_for(&mut carried, screen), Opening::Review(t) if t == target));
+}
+
+/// The launch is for the first lap only. Every later lap, after leaving for another session,
+/// opens as it would have, so the reader isn't dropped back onto a review of the session they left.
+#[test]
+fn a_view_launch_applies_to_one_lap() {
+    let mut carried = Carried::with_view(Opening::Github);
+    assert!(matches!(opening_for(&mut carried, None), Opening::Github));
+    assert!(matches!(opening_for(&mut carried, None), Opening::Chat), "the second lap");
+}
+
+/// Without a view launch the order is what it always was: a pull request to fix, the start
+/// screen, a resumed session, then the conversation. Pins that adding the launch moved none of it.
+#[test]
+fn the_other_openings_keep_their_order() {
+    let fix = luxe_tui::main_loop::FixLaunch { number: 7, carried: Vec::new() };
+    let mut carried = Carried::default();
+    carried.fixing = Some(fix.clone());
+    assert!(matches!(opening_for(&mut carried, None), Opening::FixPullRequest(f) if f == fix));
+
+    let resumed = luxe_tui::main_loop::ResumeLaunch {
+        session: "s".into(),
+        draft: "d".into(),
+        images: Vec::new(),
+    };
+    let mut carried = Carried::default();
+    carried.resumed = Some(resumed.clone());
+    assert!(matches!(opening_for(&mut carried, None), Opening::Resumed(r) if r == resumed));
+
+    assert!(matches!(opening_for(&mut Carried::default(), None), Opening::Chat));
+}
+
+/// With a start screen built too, a pull request to fix still comes first and the screen beats a
+/// resumed session. Each pair is its own case so neither order can hide behind the other.
+#[test]
+fn the_start_screen_sits_between_a_fix_and_a_resume() {
+    let screen = || Some(luxe_tui::dashboard::DashboardState::new(Vec::new()));
+    let fix = luxe_tui::main_loop::FixLaunch { number: 7, carried: Vec::new() };
+    let resumed = luxe_tui::main_loop::ResumeLaunch {
+        session: "s".into(),
+        draft: String::new(),
+        images: Vec::new(),
+    };
+
+    let mut carried = Carried::default();
+    carried.fixing = Some(fix);
+    assert!(matches!(opening_for(&mut carried, screen()), Opening::FixPullRequest(_)));
+
+    let mut carried = Carried::default();
+    carried.resumed = Some(resumed);
+    assert!(matches!(opening_for(&mut carried, screen()), Opening::Dashboard(_)));
+}
+
+/// A run that starts on something to do has no start screen, whichever of the three it started on:
+/// an issue, a pull request, or a view it was launched for. One case each, so a dropped condition
+/// is caught by its own.
+#[test]
+fn each_way_of_starting_on_work_hides_the_start_screen() {
+    let resolve = || {
+        crate::engine_setup::AgentSettings::resolve(
+            std::path::PathBuf::from("."),
+            crate::engine_setup::CliOverrides::default(),
+        )
+    };
+    assert!(!started_on_work(&resolve(), false), "nothing asked for, so the menu stays");
+    assert!(started_on_work(&resolve(), true), "launched on a view");
+
+    let mut issue = resolve();
+    issue.issue = Some(crate::engine_setup::IssueBinding {
+        number: 4,
+        url: "https://example.com/4".into(),
+        brief: String::new(),
+    });
+    assert!(started_on_work(&issue, false));
+
+    let mut pull_request = resolve();
+    pull_request.pull_request = Some((9, "fix".into()));
+    assert!(started_on_work(&pull_request, false));
 }
 
 // === headless --format json event contract ===

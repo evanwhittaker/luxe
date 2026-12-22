@@ -308,10 +308,17 @@ pub(super) fn build_tool_registry(
 /// [`luxe_mcp::ServerRegistry`]: servers connect on first call, tool metadata is cached to
 /// `.luxe/mcp-metadata.json` so discovery works cold, and idle servers disconnect. MCP servers
 /// stay untrusted — calls are permission-gated and results are surfaced as data, not instructions.
-pub(crate) async fn register_mcp_tools(registry: &mut ToolRegistry, repo_root: &std::path::Path) {
+///
+/// `editor_servers` are the ones an editor sent with the session, joined to luxe's own.
+pub(crate) async fn register_mcp_tools(
+    registry: &mut ToolRegistry,
+    repo_root: &std::path::Path,
+    editor_servers: Vec<luxe_core::mcp_client::McpServerConfig>,
+) {
     use luxe_mcp::{McpProxyTool, ServerRegistry};
 
     let (servers, refused) = mcp_servers_for_run(repo_root);
+    let servers = joined_servers(servers, editor_servers);
     if !refused.is_empty() {
         tracing::warn!(
             servers = ?refused,
@@ -339,6 +346,22 @@ pub(crate) async fn register_mcp_tools(registry: &mut ToolRegistry, repo_root: &
     manager.start().await;
     tracing::info!(servers = ?manager.server_ids(), "mcp: registered proxy tool (lazy)");
     registry.register(Arc::new(McpProxyTool::new(manager)));
+}
+
+/// luxe's own MCP servers, then the editor's whose ids luxe's don't already use.
+pub(super) fn joined_servers(
+    own: Vec<luxe_core::mcp_client::McpServerConfig>,
+    editor: Vec<luxe_core::mcp_client::McpServerConfig>,
+) -> Vec<luxe_core::mcp_client::McpServerConfig> {
+    let mut joined = own;
+    for server in editor {
+        if joined.iter().any(|kept| kept.id == server.id) {
+            tracing::info!(server = %server.id, "mcp: luxe's config has this id; skipping the editor's");
+            continue;
+        }
+        joined.push(server);
+    }
+    joined
 }
 
 /// The MCP servers this run may start, and the ids of any the project declared that it may not.

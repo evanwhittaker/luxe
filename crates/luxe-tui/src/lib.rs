@@ -13,7 +13,7 @@ pub mod commands;
 pub mod configuration;
 pub mod context_files;
 pub mod context_menu;
-pub(crate) mod cost_report;
+pub mod cost_report;
 pub mod dashboard;
 pub mod editor;
 pub mod files;

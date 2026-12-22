@@ -87,3 +87,31 @@ fn tools_deny_lists_merge_as_a_union() {
         vec!["a".to_string(), "b".into(), "c".into()]
     );
 }
+
+/// The refusal limit after a project's value is layered over yours.
+fn refusals(global: Option<u32>, project: Option<u32>) -> u32 {
+    let gate = |max_refusals| GateConfig { max_refusals, ..GateConfig::default() };
+    crate::config::merge::Layered::layered(gate(global), gate(project)).max_refusals()
+}
+
+/// Each refusal is a paid review, so a project may lower the limit and never raise it: not past
+/// yours, and not past the default when you set nothing.
+///
+/// The break this catches: taking the project's value as it is (a cloned repo could raise your
+/// spend), or ignoring it (a project could not ask for fewer).
+#[test]
+fn a_project_may_lower_the_refusal_limit_and_not_raise_it() {
+    let default = crate::phase_gate::DEFAULT_MAX_REFUSALS;
+    assert_eq!(refusals(None, None), default);
+    assert_eq!(refusals(None, Some(default + 4)), default, "not past the default");
+    assert_eq!(refusals(None, Some(2)), 2, "a project may ask for fewer");
+    assert_eq!(refusals(Some(10), None), 10, "yours stands alone");
+    assert_eq!(refusals(Some(10), Some(8)), 8);
+    assert_eq!(refusals(Some(10), Some(20)), 10, "not past yours");
+}
+
+/// A limit of zero would hold every claim without asking the reviewer once, so it reads as one.
+#[test]
+fn a_refusal_limit_of_zero_reads_as_one() {
+    assert_eq!(refusals(Some(0), None), 1);
+}

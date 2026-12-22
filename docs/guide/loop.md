@@ -41,7 +41,7 @@ luxe loop start
 | `luxe loop status` | Iteration, phase, whether it is running, and what it has cost |
 | `luxe loop pause`, `luxe loop resume` | Pause, and clear a pause so `start` continues |
 | `luxe loop stop` | Stop the run |
-| `luxe loop phase` | Show the phase. `--set <n>` changes it. |
+| `luxe loop phase` | Show the phase. `--set <n>` changes it. Setting the next phase accepts the current one, so the next review only covers work from here on. |
 | `luxe loop fresh` | Reset the turn count, so the next `start` gets all of `--max-turns` again |
 
 | Flag | Default | Does |
@@ -88,10 +88,14 @@ Each command is a program and its arguments, run without a shell. For shell feat
 If a check fails, the findings go back to the agent as work and the phase does not advance. With
 neither check set up, the agent's word is taken. The same checks apply before the run may finish.
 
-A review is limited to 24 tool calls and 10 minutes. A phase only advances when the reviewer
-approves it. If the reviewer cannot answer, has nothing to read, or refuses the same phase three
-times, the loop pauses for you: fix what it needs and run `luxe loop start` again, or accept the
-phase with `luxe loop phase --set <next>`.
+A phase only advances when the reviewer approves it. A review can take 60 rounds of tool calls and
+30 minutes, far more than a careful one needs. If it reaches either limit, luxe stops it and asks
+for a verdict on what it has read so far.
+
+The loop pauses for you if the reviewer still can't answer, has nothing to read, or has refused the
+same phase `gate.max_refusals` times (6 by default). Fix what it needs and run
+`luxe loop start` again, or accept the phase with `luxe loop phase --set <next>`. A restarted run reviews the whole phase, including work
+committed before the restart.
 
 ## Watch a run
 

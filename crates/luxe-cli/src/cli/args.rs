@@ -22,6 +22,11 @@ pub(crate) struct Args {
     #[arg(long, conflicts_with = "headless")]
     pub(crate) rpc: bool,
 
+    /// Speak the Agent Client Protocol on stdio, so an editor such as Zed hosts the session in its
+    /// own agent panel.
+    #[arg(long, conflicts_with_all = ["headless", "rpc"])]
+    pub(crate) acp: bool,
+
     /// Let an `--rpc` client publish to GitHub: post comments and reviews, answer threads, and open,
     /// change, merge and restack pull requests. Off by default, so a client can read GitHub but not
     /// write to it unless you say so.
@@ -159,6 +164,13 @@ impl std::fmt::Display for UsageError {
 
 impl std::error::Error for UsageError {}
 
+impl UsageError {
+    /// A refusal worded for the reader.
+    pub(crate) fn new(message: String) -> Self {
+        Self(message)
+    }
+}
+
 impl Args {
     /// Whether this run owns project state — and so may create `.luxe/` in the project it found.
     ///
@@ -171,9 +183,9 @@ impl Args {
     /// The matches are exhaustive so a new subcommand has to answer this before it compiles.
     pub(crate) fn owns_project_state(&self) -> bool {
         match &self.command {
-            // No subcommand is a session: the TUI, `--headless`, or `--rpc`.
+            // No subcommand is a session: the TUI, `--headless`, `--rpc` or `--acp`.
             None => true,
-            Some(SubCommand::Loop(_)) => true,
+            Some(SubCommand::Loop(_) | SubCommand::Review(_) | SubCommand::Github) => true,
             Some(SubCommand::Mcp(mcp)) => match mcp.command {
                 McpCommand::Add { .. } | McpCommand::Remove { .. } => true,
                 McpCommand::List | McpCommand::Tools | McpCommand::Login { .. } => false,
@@ -194,10 +206,10 @@ impl Args {
         }
     }
 
-    /// Whether a human answers this run's permission prompts — the TUI and `--rpc`.
+    /// Whether a human answers this run's permission prompts — the TUI, `--rpc` and `--acp`.
     ///
     /// What `--on-ask` is *not* for: it settles what an `ask` becomes where there is nobody to ask,
-    /// so on these two surfaces it would quietly do nothing while reading like a policy.
+    /// so on these surfaces it would quietly do nothing while reading like a policy.
     pub(crate) fn prompts_a_human(&self) -> bool {
         self.command.is_none() && !self.headless
     }
@@ -249,7 +261,7 @@ impl Args {
     /// RPC use. A subcommand has no engine, so its notices are printed.
     pub(crate) fn starts_an_engine(&self) -> bool {
         match &self.command {
-            None => true,
+            None | Some(SubCommand::Review(_) | SubCommand::Github) => true,
             Some(SubCommand::Loop(r#loop)) => matches!(r#loop.command, LoopCommand::Start { .. }),
             Some(
                 SubCommand::Auth(_)

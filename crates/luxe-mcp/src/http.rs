@@ -135,7 +135,7 @@ impl HttpConnection {
         for (name, value) in &config.headers {
             let header = HeaderName::from_bytes(name.as_bytes())
                 .map_err(|e| McpHttpError::Config(format!("invalid header name '{name}': {e}")))?;
-            let expanded = luxe_core::mcp_client::expand_env(value);
+            let expanded = config.resolved_value(value);
             // a header filled from the environment is usually the server's key
             if expanded != *value {
                 crate::secret::remembered(&expanded);

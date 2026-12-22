@@ -18,6 +18,9 @@ composer, press `ctrl+g` again to open it. Asked for while a turn is running, th
 the turn to end. A review you already have opens at once, and one you had open when luxe stopped
 comes back with your comments.
 
+To start luxe on a review, run `luxe review` (see [the command line](cli.md#commands)). It is also
+what [a Zed task](zed.md#luxes-own-screens-as-tasks) runs.
+
 | Review | Command |
 | --- | --- |
 | Uncommitted changes | `/diff` |

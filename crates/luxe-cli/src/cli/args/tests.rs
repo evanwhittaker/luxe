@@ -16,6 +16,7 @@ fn only_the_commands_that_own_project_state_may_create_one() {
         vec!["luxe"],
         vec!["luxe", "--headless", "-p", "hi"],
         vec!["luxe", "--rpc"],
+        vec!["luxe", "--acp"],
         vec!["luxe", "loop", "start"],
         vec!["luxe", "loop", "status"],
         vec!["luxe", "mcp", "add", "--id", "x", "--name", "x", "--command", "x"],
@@ -56,6 +57,7 @@ fn github_writes_is_only_for_an_rpc_client() {
         vec!["luxe", "--github-writes"],
         vec!["luxe", "--headless", "-p", "hi", "--github-writes"],
         vec!["luxe", "--rpc", "--github-writes", "doctor"],
+        vec!["luxe", "--acp", "--github-writes"],
     ] {
         assert!(parse(&elsewhere).github_writes_misplaced(), "{elsewhere:?}");
     }
@@ -69,7 +71,7 @@ fn github_writes_is_only_for_an_rpc_client() {
 fn only_a_run_with_nobody_to_ask_can_be_told_what_an_ask_becomes() {
     let parse = |line: &[&str]| Args::try_parse_from(line).expect("a valid command line");
 
-    for interactive in [vec!["luxe"], vec!["luxe", "--rpc"]] {
+    for interactive in [vec!["luxe"], vec!["luxe", "--rpc"], vec!["luxe", "--acp"]] {
         assert!(parse(&interactive).prompts_a_human(), "{interactive:?}");
     }
     for unattended in [
@@ -244,6 +246,15 @@ fn github_writes_is_refused_outside_rpc() {
     assert_eq!(refusal(&["luxe", "--rpc", "--github-writes"]), None);
 }
 
+/// `--acp` is a whole front-end of its own: it can't share stdio with `--rpc` or be a one-shot.
+#[test]
+fn acp_is_its_own_front_end() {
+    assert!(Args::try_parse_from(["luxe", "--acp"]).is_ok_and(|args| args.acp));
+    for line in [["luxe", "--acp", "--rpc"], ["luxe", "--acp", "--headless"]] {
+        assert!(Args::try_parse_from(line).is_err(), "{line:?}");
+    }
+}
+
 /// A headless run with nothing to run is refused before anything else happens, a worktree made for
 /// it included.
 #[test]
@@ -254,4 +265,56 @@ fn a_headless_run_needs_a_prompt() {
     // a subcommand is not a headless run, nor is a session with a person at it
     assert_eq!(refusal(&["luxe", "doctor"]), None);
     assert_eq!(refusal(&["luxe"]), None);
+}
+
+/// `luxe review` takes the words `/diff` takes, so one grammar names a review's source in both. The
+/// words stay as typed and are read by the same parser the slash command uses, so this pins only
+/// that they arrive: none, one pair, or a pull request's web address.
+#[test]
+fn review_takes_the_words_diff_takes() {
+    let words =
+        |line: &[&str]| match Args::try_parse_from(line).expect("a valid command line").command {
+            Some(SubCommand::Review(review)) => review.source.join(" "),
+            other => panic!("{line:?} parsed as {other:?}"),
+        };
+    assert_eq!(words(&["luxe", "review"]), "");
+    assert_eq!(words(&["luxe", "review", "base", "origin/main"]), "base origin/main");
+    assert_eq!(words(&["luxe", "review", "commit", "deadbeef"]), "commit deadbeef");
+    assert_eq!(
+        words(&["luxe", "review", "pr", "https://github.com/a/b/pull/7"]),
+        "pr https://github.com/a/b/pull/7"
+    );
+}
+
+/// `luxe github` opens one view and has nothing to name, so an argument is a mistake worth
+/// refusing rather than ignoring.
+#[test]
+fn github_takes_no_arguments() {
+    let parsed = Args::try_parse_from(["luxe", "github"]).expect("a valid command line");
+    assert!(matches!(parsed.command, Some(SubCommand::Github)));
+    assert!(Args::try_parse_from(["luxe", "github", "extra"]).is_err());
+}
+
+/// Both open a session's screen over a project, so both own its state, as the bare `luxe` does.
+#[test]
+fn review_and_github_are_sessions() {
+    for line in
+        [vec!["luxe", "review"], vec!["luxe", "review", "base", "main"], vec!["luxe", "github"]]
+    {
+        let parsed = Args::try_parse_from(&line).expect("a valid command line");
+        assert!(parsed.owns_project_state(), "{line:?} runs a session");
+    }
+}
+
+/// Guided Review captures through an engine and the GitHub view reads through one, so both start
+/// the engine a session does. Breaks if either is classed with the reporting commands, which would
+/// leave the view with nothing to ask.
+#[test]
+fn review_and_github_start_an_engine() {
+    for line in [vec!["luxe", "review"], vec!["luxe", "github"]] {
+        let parsed = Args::try_parse_from(&line).expect("a valid command line");
+        assert!(parsed.starts_an_engine(), "{line:?}");
+    }
+    let doctor = Args::try_parse_from(["luxe", "doctor"]).expect("a valid command line");
+    assert!(!doctor.starts_an_engine(), "a reporting command still doesn't");
 }

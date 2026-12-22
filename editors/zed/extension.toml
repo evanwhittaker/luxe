@@ -1,0 +1,8 @@
+id = "luxe"
+name = "luxe"
+version = "0.2.0"
+schema_version = 1
+description = "luxe's theme for Zed, so the editor around the agent panel wears the same colors."
+authors = ["luxe"]
+repository = "https://github.com/evanwhittaker/luxe"
+themes = ["themes/luxe.json"]

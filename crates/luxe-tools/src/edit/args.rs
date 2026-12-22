@@ -377,6 +377,14 @@ fn first_string(value: &Value, keys: &[&str]) -> Option<String> {
         .map(ToOwned::to_owned)
 }
 
+/// The file an `edit` call with `args` acts on, under any spelling the tool takes.
+///
+/// Lives beside the tool's path keys so a client that shows the file a call touches reads the
+/// same keys the tool does.
+pub fn target_paths(args: &Value) -> Vec<String> {
+    first_string(args, &PATH_KEYS).into_iter().collect()
+}
+
 /// The first alias present, empty string included.
 fn first_string_allowing_empty(value: &Value, keys: &[&str]) -> Option<String> {
     keys.iter().find_map(|key| value.get(*key).and_then(Value::as_str)).map(ToOwned::to_owned)

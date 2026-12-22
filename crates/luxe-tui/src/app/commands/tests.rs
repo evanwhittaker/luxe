@@ -11,6 +11,7 @@ pub(super) fn run(app: &mut App, command: &crate::commands::Command) {
 
 mod answering;
 mod github;
+mod launch_close;
 mod opening;
 mod opening_draft;
 mod palette;

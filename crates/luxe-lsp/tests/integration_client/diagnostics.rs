@@ -105,6 +105,7 @@ while True:
         event_tx,
         hook_ctx: None,
         question_broker: None,
+        text_files: None,
     };
 
     // Call the tool.
@@ -201,6 +202,7 @@ while True:
         event_tx,
         hook_ctx: None,
         question_broker: None,
+        text_files: None,
     };
 
     // Call the tool.

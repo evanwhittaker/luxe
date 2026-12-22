@@ -11,6 +11,8 @@ pub mod diff_preview;
 pub mod edit;
 pub mod exa;
 pub mod exa_mcp;
+#[cfg(test)]
+mod fake_files;
 pub mod firecrawl;
 mod git;
 pub mod glob;

@@ -146,9 +146,17 @@ pub struct ToolContext {
     /// headless/loop runs leave it `None` so the `question` tool resolves to its default instead of
     /// blocking on a human.
     pub question_broker: Option<Arc<crate::question::QuestionBroker>>,
+    /// Where `read`, `edit` and `write` get and put text. `None` is the disk, so a front-end that
+    /// owns the files sets it and every other caller leaves it alone.
+    pub text_files: Option<Arc<dyn crate::text_files::TextFiles>>,
 }
 
 impl ToolContext {
+    /// The seam the text tools read and write through: the front-end's, else the disk.
+    pub fn files(&self) -> Arc<dyn crate::text_files::TextFiles> {
+        self.text_files.clone().unwrap_or_else(|| Arc::new(crate::text_files::DiskTextFiles))
+    }
+
     /// Where a tool runs, and therefore where a shell command starts.
     ///
     /// One owner, because two unrelated places need the same answer and a drift between them is
@@ -312,12 +320,46 @@ pub struct ToolRegistry {
     tools: HashMap<String, Arc<dyn Tool>>,
     /// Lazy tiering; `None` (the default) exposes every tool in every request.
     tiers: Option<ToolTiers>,
+    /// Where the text tools read and write for this registry's engine; `None` is the disk
+    text_files: Option<Arc<dyn crate::text_files::TextFiles>>,
+    /// Whether a running tool reports its output so far (see [`crate::tool_progress`])
+    streams_progress: bool,
 }
 
 impl ToolRegistry {
     /// Create a new empty registry.
     pub fn new() -> Self {
-        Self { tools: HashMap::new(), tiers: None }
+        Self { tools: HashMap::new(), tiers: None, text_files: None, streams_progress: false }
+    }
+
+    /// Have the text tools of the engine built on this registry read and write through `files`.
+    ///
+    /// On the registry because every engine owns exactly one and every test builds one, so a
+    /// front-end that holds the files (an editor) needs no other way to reach dispatch.
+    #[must_use]
+    pub fn with_text_files(mut self, files: Arc<dyn crate::text_files::TextFiles>) -> Self {
+        self.text_files = Some(files);
+        self
+    }
+
+    /// Have the tools of the engine built on this registry report their output as they run.
+    ///
+    /// Off by default: every report is an event that each front-end would draw, so only the one
+    /// that shows live output (an editor's agent panel) asks.
+    #[must_use]
+    pub fn with_progress_streaming(mut self) -> Self {
+        self.streams_progress = true;
+        self
+    }
+
+    /// Whether [`with_progress_streaming`](Self::with_progress_streaming) was set.
+    pub fn streams_progress(&self) -> bool {
+        self.streams_progress
+    }
+
+    /// The seam set by [`with_text_files`](Self::with_text_files), if any.
+    pub fn text_files(&self) -> Option<Arc<dyn crate::text_files::TextFiles>> {
+        self.text_files.clone()
     }
 
     /// Enable lazy tiering: only `core` tools (plus the `activate_tools` meta-tool) are always in

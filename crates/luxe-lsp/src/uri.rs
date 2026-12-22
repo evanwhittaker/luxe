@@ -29,7 +29,7 @@ pub(crate) fn from_path(path: &Path) -> String {
 /// Lenient on the way back: servers are inconsistent about encoding (VS Code sends `file:///c%3A/`,
 /// others send `file:///C:/`), and some send a bare path where a URI was expected. Anything that
 /// does not parse as a URI is treated as a path already.
-pub(crate) fn to_path(uri: &str) -> PathBuf {
+pub fn to_path(uri: &str) -> PathBuf {
     if let Ok(url) = Url::parse(uri) {
         if url.scheme() == "file" {
             if let Ok(path) = url.to_file_path() {

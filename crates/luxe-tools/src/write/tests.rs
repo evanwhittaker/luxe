@@ -14,6 +14,7 @@ fn test_context(tmp_dir: &std::path::Path) -> ToolContext {
         event_tx,
         hook_ctx: None,
         question_broker: None,
+        text_files: None,
     }
 }
 
@@ -150,4 +151,43 @@ async fn write_tool_overwrite() {
     // Verify file was overwritten.
     let content = std::fs::read_to_string(tmp_dir.join("test.txt")).unwrap();
     assert_eq!(content, "Overwritten content");
+}
+
+/// `write` puts the file through the seam and nowhere else: the path exists only in the fake, the
+/// guard sees it as an existing file, and nothing lands on disk.
+///
+/// Breaks if `write` goes back to `std::fs` or `fs_atomic` for the read of the old text, the
+/// existence check or the write itself.
+#[tokio::test]
+async fn write_reads_and_writes_only_through_the_seam() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("buffer.rs");
+    let fake = Arc::new(crate::fake_files::FakeFiles::with(&path, "old\r\ntext\r\n"));
+    let mut cx = test_context(dir.path());
+    cx.text_files = Some(fake.clone());
+    let tracker = Arc::new(ReadTracker::new());
+    let tool = WriteTool::new().with_tracker(tracker.clone());
+
+    let blind = tool.run(serde_json::json!({"path": "buffer.rs", "content": "x"}), &cx).await;
+    assert!(blind.is_error, "an existing seam file is guarded like a disk file");
+
+    tracker.record_text("test-session", &path, "old\r\ntext\r\n");
+    let args = serde_json::json!({"path": "buffer.rs", "content": "new\ntext\n"});
+    let result = tool.run(args, &cx).await;
+    assert!(!result.is_error, "{result:?}");
+
+    assert_eq!(fake.get(&path).as_deref(), Some("new\r\ntext\r\n"), "line endings kept");
+    assert!(!path.exists(), "nothing reached the disk");
+    assert!(fake.calls().iter().any(|call| call.starts_with("write ")), "{:?}", fake.calls());
+    let again = tool.run(serde_json::json!({"path": "buffer.rs", "content": "z"}), &cx).await;
+    assert!(!again.is_error, "the write left a current record: {again:?}");
+}
+
+/// `target_paths` is the one `path` the tool writes, and none when it is missing.
+///
+/// Breaks if `write` starts to be read under a spelling it doesn't take.
+#[test]
+fn target_paths_are_the_one_path_write_takes() {
+    assert_eq!(target_paths(&json!({ "path": "a.rs", "content": "x" })), vec!["a.rs".to_string()]);
+    assert!(target_paths(&json!({ "file_path": "a.rs", "content": "x" })).is_empty());
 }

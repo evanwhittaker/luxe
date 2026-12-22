@@ -24,6 +24,17 @@ fn active_base_url(
         .or_else(|| resolve_base_url(provider, config))
 }
 
+/// What a front-end brings to the engine it builds, beyond the settings every front-end shares.
+#[derive(Default)]
+pub(crate) struct FrontEnd {
+    /// Where `read`, `edit` and `write` go when the front-end holds the files; `None` for the disk
+    pub(crate) files: Option<std::sync::Arc<dyn luxe_core::text_files::TextFiles>>,
+    /// Whether a running `bash` or `test` reports its output so far, for a front-end that shows it
+    pub(crate) stream_progress: bool,
+    /// MCP servers the front-end's editor set up, beside the ones luxe's config declares
+    pub(crate) mcp_servers: Vec<luxe_core::mcp_client::McpServerConfig>,
+}
+
 /// CLI-supplied overrides. Any set value wins over env and the config files.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct CliOverrides {

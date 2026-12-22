@@ -222,6 +222,22 @@ impl LoopController {
         }
     }
 
+    /// Keep the current phase's baseline across a restart, recording one only when there is none
+    /// or it is no longer in `HEAD`'s history.
+    ///
+    /// A run can start partway through a phase, after the agent has committed some of it. Recording
+    /// `HEAD` then would show the reviewer only what came after, and judge that as the whole phase.
+    pub async fn ensure_phase_baseline(&self, repo_root: &std::path::Path) {
+        if let Some(sha) = self.phase_baseline().await {
+            if is_ancestor_of_head(repo_root, &sha).await {
+                debug!(%sha, "keeping the phase baseline");
+                return;
+            }
+            tracing::warn!(%sha, "the phase baseline is not in this branch's history; using HEAD");
+        }
+        self.record_phase_baseline(repo_root).await;
+    }
+
     /// The commit the current phase started from, if one was recorded.
     pub async fn phase_baseline(&self) -> Option<String> {
         self.state.lock().await.phase_baseline.clone()
@@ -252,7 +268,7 @@ impl LoopController {
         Ok(())
     }
 
-    /// Update a field in the loop state (for testing).
+    /// Update a field in the loop state.
     pub async fn update_state(&self, f: impl FnOnce(&mut LoopState)) {
         let mut state = self.state.lock().await;
         f(&mut state);
@@ -384,6 +400,20 @@ impl std::fmt::Display for LoopStatus {
             write!(f, "loop: paused")
         }
     }
+}
+
+/// Whether `sha` is a commit in `HEAD`'s history. Anything git can't answer counts as no.
+async fn is_ancestor_of_head(repo_root: &std::path::Path, sha: &str) -> bool {
+    let status = tokio::process::Command::new("git")
+        .args(["merge-base", "--is-ancestor", sha, "HEAD"])
+        .current_dir(repo_root)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .kill_on_drop(true)
+        .status()
+        .await;
+    matches!(status, Ok(status) if status.success())
 }
 
 #[cfg(test)]

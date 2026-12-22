@@ -15,6 +15,7 @@ fn context(cwd: &std::path::Path, session_id: &str) -> ToolContext {
         event_tx,
         hook_ctx: None,
         question_broker: None,
+        text_files: None,
     }
 }
 

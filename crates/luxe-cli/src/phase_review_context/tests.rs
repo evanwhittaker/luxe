@@ -265,3 +265,57 @@ async fn an_oversized_planning_file_is_excerpted() {
     assert!(planning.len() < body.len());
     assert!(planning.contains("excerpt ends here"));
 }
+
+fn git_in(dir: &std::path::Path, args: &[&str]) -> String {
+    let output =
+        std::process::Command::new("git").args(args).current_dir(dir).output().expect("git runs");
+    String::from_utf8_lossy(&output.stdout).trim().to_string()
+}
+
+fn controller_in(dir: &std::path::Path) -> Arc<luxe_core::loop_controller::LoopController> {
+    std::fs::create_dir_all(dir.join(".luxe")).unwrap();
+    Arc::new(luxe_core::loop_controller::LoopController::new(
+        dir.join(".luxe").join("loop_state.json"),
+        dir.join(".luxe").join("STOP"),
+    ))
+}
+
+/// A run started partway through a phase keeps the phase's baseline, so the reviewer still sees
+/// the whole phase.
+///
+/// The break this catches: every `luxe loop start` recorded `HEAD` as the baseline. Restarted after
+/// the agent had committed its phase, the reviewer saw only the latest fixes as "the phase" and
+/// ran out of budget digging through files to check the rest.
+#[tokio::test]
+async fn a_restarted_run_keeps_the_phase_s_baseline() {
+    let dir = repo().await;
+    let controller = controller_in(dir.path());
+    luxe_core::loop_hooks::build_default_hooks(controller.clone(), dir.path().into()).await;
+    let phase_start = controller.phase_baseline().await.expect("a baseline at the first start");
+    tokio::fs::write(dir.path().join("kept.txt"), "the phase's work\n").await.unwrap();
+    git_in(dir.path(), &["commit", "-qam", "phase work"]);
+
+    luxe_core::loop_hooks::build_default_hooks(controller.clone(), dir.path().into()).await;
+
+    assert_eq!(controller.phase_baseline().await, Some(phase_start));
+    let diff = WorktreeReviewContext::new(dir.path()).anchored_to(controller).diff().await;
+    assert!(diff.expect("diff").contains("the phase's work"), "the committed work is still shown");
+}
+
+/// A baseline that is no longer in the branch's history, after a rebase or a reset, is replaced
+/// rather than diffed against.
+///
+/// The break this catches: keeping the baseline blindly, so a review diffs against a commit that
+/// is not an ancestor and shows changes the phase never made, or fails outright.
+#[tokio::test]
+async fn a_baseline_outside_the_branch_is_replaced() {
+    let dir = repo().await;
+    let controller = controller_in(dir.path());
+    let gone = "0123456789abcdef0123456789abcdef01234567".to_string();
+    controller.update_state(|state| state.phase_baseline = Some(gone.clone())).await;
+
+    luxe_core::loop_hooks::build_default_hooks(controller.clone(), dir.path().into()).await;
+
+    let head = git_in(dir.path(), &["rev-parse", "HEAD"]);
+    assert_eq!(controller.phase_baseline().await, Some(head));
+}

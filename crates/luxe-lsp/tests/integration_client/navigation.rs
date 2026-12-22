@@ -91,6 +91,7 @@ while True:
         event_tx,
         hook_ctx: None,
         question_broker: None,
+        text_files: None,
     };
 
     // Test go_to_definition.

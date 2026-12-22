@@ -16,6 +16,9 @@ use serde::de::DeserializeOwned;
 
 use crate::cli::Args;
 
+mod jsonc;
+mod zed;
+
 fn guide_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/guide")
 }
@@ -106,9 +109,48 @@ fn auth_file(text: &str) -> Result<Vec<String>, String> {
     Ok(unknown)
 }
 
+/// Each Zed entry that runs luxe starts it with flags luxe has, and one of them is `--acp`.
+fn luxe_starts_acp(text: &str) -> Result<(), String> {
+    for args in zed::luxe_arguments(text)? {
+        let line = std::iter::once("luxe".to_owned()).chain(args.iter().cloned());
+        let parsed = Args::command().try_get_matches_from(line).map_err(|e| e.to_string())?;
+        if !parsed.get_flag("acp") {
+            return Err(format!(
+                "luxe {} doesn't start the editor protocol: add --acp",
+                args.join(" ")
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Each Zed task that runs luxe opens one of luxe's own views: `luxe review …` or `luxe github`,
+/// with arguments luxe's real parser takes.
+fn luxe_opens_a_view(text: &str) -> Result<(), String> {
+    for args in zed::tasks::luxe_commands(text)? {
+        let line = std::iter::once("luxe".to_owned()).chain(args.iter().cloned());
+        let parsed = Args::command().try_get_matches_from(line).map_err(|e| e.to_string())?;
+        let view = parsed.subcommand_name().filter(|name| matches!(*name, "review" | "github"));
+        if view.is_none() {
+            return Err(format!(
+                "luxe {} isn't one of the views a task opens: luxe review or luxe github",
+                args.join(" ")
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// What is wrong with `text` as the file `title` names, if anything.
 fn check_file(title: &str, text: &str) -> Result<(), String> {
     let file = title.rsplit('/').next().unwrap_or(title);
+    if title.contains("zed/") && file == "tasks.json" {
+        return zed::tasks::check(text).and_then(|()| luxe_opens_a_view(text));
+    }
+    if title.contains("zed/") && matches!(file, "settings.json" | "keymap.json") {
+        zed::check(file, text)?;
+        return if file == "settings.json" { luxe_starts_acp(text) } else { Ok(()) };
+    }
     let unknown = match file {
         "config.json" => ignored::<luxe_core::config::Config>(text)?,
         "models.json" => ignored::<luxe_providers::config::ModelsConfig>(text)?,
@@ -158,15 +200,26 @@ fn check_file(title: &str, text: &str) -> Result<(), String> {
 }
 
 /// Every config example the guide names a file for loads as that file, with nothing ignored.
+///
+/// A `jsonc` block must name its file, since nothing else reads it. And a floor on how many Zed
+/// blocks went through, so dropping a title or the `jsonc` match can't leave them all unchecked.
 #[test]
 fn every_named_config_example_loads() {
     let mut failures = Vec::new();
+    let mut zed_blocks = 0;
     for (page, text) in pages() {
         for block in blocks(&page, &text) {
-            let Some(title) = block.title.as_deref() else { continue };
-            if block.lang != "json" {
+            let is_json = matches!(block.lang.as_str(), "json" | "jsonc");
+            let Some(title) = block.title.as_deref() else {
+                if block.lang == "jsonc" {
+                    failures.push(format!("{}: a jsonc block with no file title", block.at));
+                }
+                continue;
+            };
+            if !is_json {
                 continue;
             }
+            zed_blocks += usize::from(title.contains("zed/"));
             if let Err(problem) = check_file(title, &block.body) {
                 failures.push(format!("{} ({title}): {problem}", block.at));
             }
@@ -177,6 +230,59 @@ fn every_named_config_example_loads() {
         "config examples luxe would not read as written:\n{}",
         failures.join("\n")
     );
+    assert!(zed_blocks >= MIN_ZED_BLOCKS, "only {zed_blocks} Zed examples were checked");
+}
+
+/// The Zed examples the guide carries: `cli.md`'s entry and seven on `zed.md`.
+const MIN_ZED_BLOCKS: usize = 8;
+
+/// The names a keymap spawns that no task on the page is labeled, which Zed would answer by
+/// running nothing.
+fn undefined_spawns<'a>(spawned: &'a [String], labels: &[String]) -> Vec<&'a str> {
+    spawned.iter().map(String::as_str).filter(|name| !labels.iter().any(|l| l == name)).collect()
+}
+
+/// A key bound to a task by name needs a task of that name. The page's own `tasks.json` and
+/// `keymap.json` examples are held to each other, so renaming a label or a binding alone fails
+/// here instead of leaving a key that does nothing.
+#[test]
+fn every_spawned_task_is_defined_on_its_page() {
+    let (mut tasks_seen, mut spawns_seen) = (0, 0);
+    for (page, text) in pages() {
+        let mut labels = Vec::new();
+        let mut spawned = Vec::new();
+        for block in blocks(&page, &text) {
+            let title = block.title.as_deref().unwrap_or_default();
+            if !title.contains("zed/") {
+                continue;
+            }
+            match title.rsplit('/').next() {
+                Some("tasks.json") => labels.extend(zed::tasks::labels(&block.body).expect(title)),
+                Some("keymap.json") => {
+                    spawned.extend(zed::tasks::spawned_names(&block.body).expect(title))
+                }
+                _ => {}
+            }
+        }
+        let missing = undefined_spawns(&spawned, &labels);
+        assert!(missing.is_empty(), "{page} binds tasks it doesn't define: {missing:?}");
+        (tasks_seen, spawns_seen) = (tasks_seen + labels.len(), spawns_seen + spawned.len());
+    }
+    assert!(tasks_seen >= MIN_TASKS, "only {tasks_seen} Zed tasks were read");
+    assert!(spawns_seen >= MIN_TASKS, "only {spawns_seen} task bindings were read");
+}
+
+/// The page carries one task and one binding for each of the two views.
+const MIN_TASKS: usize = 2;
+
+#[test]
+fn a_binding_must_name_a_defined_task() {
+    let names = |list: &[&str]| list.iter().map(|name| (*name).to_owned()).collect::<Vec<_>>();
+    let labels = names(&["luxe: review", "luxe: github"]);
+    assert!(undefined_spawns(&names(&["luxe: review"]), &labels).is_empty());
+    assert_eq!(undefined_spawns(&names(&["luxe: revew"]), &labels), vec!["luxe: revew"]);
+    assert_eq!(undefined_spawns(&names(&["a", "luxe: github", "b"]), &labels), vec!["a", "b"]);
+    assert_eq!(undefined_spawns(&names(&["luxe: review"]), &[]), vec!["luxe: review"]);
 }
 
 /// The command lines the guide shows: `luxe …` at the start of a shell line or an inline code span.
@@ -448,6 +554,32 @@ fn the_checks_catch_what_they_exist_for() {
     );
     assert!(check_file("keybindings.json", r#"{ "tui.nope": ["ctrl+x"] }"#).is_err());
     assert!(check_file("notes.json", "{}").is_err(), "a file nobody taught it");
+    assert!(check_file("settings.json", "{}").is_err(), "only Zed's, named by its folder");
+    let zed = |args: &str| {
+        let entry = format!(
+            r#"{{"agent_servers":{{"x":{{"type":"custom","command":"/bin/luxe","args":{args}}}}}}}"#
+        );
+        check_file("~/.config/zed/settings.json", &entry)
+    };
+    assert!(zed(r#"["--acp"]"#).is_ok());
+    assert!(zed("[]").unwrap_err().contains("--acp"), "luxe without the flag is a terminal UI");
+    assert!(zed(r#"["--acpp"]"#).is_err(), "a flag luxe doesn't have");
+    let task = |command: &str, args: &str| {
+        let text = format!(r#"[{{"label":"a","command":"{command}","args":{args}}}]"#);
+        check_file("~/.config/zed/tasks.json", &text)
+    };
+    assert!(task("luxe", r#"["review"]"#).is_ok());
+    assert!(task("luxe", r#"["review", "base", "main"]"#).is_ok());
+    assert!(task("/bin/luxe", r#"["github"]"#).is_ok());
+    assert!(task("git", r#"["status"]"#).is_ok(), "another tool's task is its own business");
+    assert!(task("luxe", r#"["reveiw"]"#).is_err(), "a subcommand luxe doesn't have");
+    assert!(task("luxe", r#"["github", "extra"]"#).is_err(), "github takes nothing");
+    assert!(task("luxe", r#"["--acp"]"#).unwrap_err().contains("review"), "a task opens a view");
+    assert!(task("luxe", "[]").unwrap_err().contains("review"), "a bare luxe is the whole TUI");
+    assert!(task("luxe", r#"["doctor"]"#).is_err(), "not one of luxe's views");
+    assert!(check_file("tasks.json", "[]").is_err(), "only Zed's, named by its folder");
+    let zed_keymap = r#"[{ "bindings": { "x": ["agent::NewExternalAgentThread", {}] } }]"#;
+    assert!(check_file("~/.config/zed/keymap.json", zed_keymap).is_err());
     assert!(
         check_file("auth.json", r#"{ "openai": { "type": "api_key", "key": "sk-x" } }"#).is_ok()
     );

@@ -273,6 +273,7 @@ Every key in `config.json`, with its default.
 | `gate.commands` | `[]` | Commands a phase must pass; see [Autonomous runs](loop.md#check-each-phase) |
 | `gate.timeout_secs` | `600` | Longest one gate command may run |
 | `gate.review` | on when `reviewer.model` is set | Have a reviewer read each phase after the commands pass |
+| `gate.max_refusals` | `6` | How often the reviewer may refuse one phase before the loop pauses. A project's value can only lower yours |
 | `worktree.always` | `false` | Give every session a worktree; see [Git and GitHub](github.md#work-in-a-worktree) |
 | `github.refresh_secs` | `60` | Seconds between pull request checks; see [Git and GitHub](github.md#how-often-luxe-checks-github) |
 | `github.sections` | | What `/github` lists |

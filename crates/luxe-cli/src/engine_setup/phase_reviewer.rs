@@ -30,7 +30,8 @@ pub(crate) async fn build_phase_gate(
     controller: Arc<luxe_core::loop_controller::LoopController>,
 ) -> Arc<luxe_core::phase_gate::PhaseGate> {
     let config = phase_gate_config(settings);
-    let mut gate = luxe_core::phase_gate::PhaseGate::new();
+    let mut gate =
+        luxe_core::phase_gate::PhaseGate::new().with_max_refusals(config.gate.max_refusals());
 
     let commands = config.gate.commands();
     if commands.is_empty() {

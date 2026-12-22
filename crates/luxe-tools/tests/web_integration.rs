@@ -18,6 +18,7 @@ fn test_context(tmp_dir: &std::path::Path) -> ToolContext {
         event_tx,
         hook_ctx: None,
         question_broker: None,
+        text_files: None,
     }
 }
 

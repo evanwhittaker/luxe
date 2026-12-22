@@ -18,14 +18,14 @@ name = "luxe"
 path = "src/main.rs"
 
 [dependencies]
-luxe-core = { path = "../luxe-core", version = "0.1.12" }
-luxe-providers = { path = "../luxe-providers", version = "0.1.12" }
-luxe-tools = { path = "../luxe-tools", version = "0.1.12" }
-luxe-lsp = { path = "../luxe-lsp", version = "0.1.12" }
-luxe-dap = { path = "../luxe-dap", version = "0.1.12" }
-luxe-mcp = { path = "../luxe-mcp", version = "0.1.12" }
-luxe-tui = { path = "../luxe-tui", version = "0.1.12" }
-luxe-remote = { path = "../luxe-remote", version = "0.1.12", optional = true }
+luxe-core = { path = "../luxe-core", version = "0.2.0" }
+luxe-providers = { path = "../luxe-providers", version = "0.2.0" }
+luxe-tools = { path = "../luxe-tools", version = "0.2.0" }
+luxe-lsp = { path = "../luxe-lsp", version = "0.2.0" }
+luxe-dap = { path = "../luxe-dap", version = "0.2.0" }
+luxe-mcp = { path = "../luxe-mcp", version = "0.2.0" }
+luxe-tui = { path = "../luxe-tui", version = "0.2.0" }
+luxe-remote = { path = "../luxe-remote", version = "0.2.0", optional = true }
 # The pairing QR in the terminal. Without its defaults it is the encoder and text renderer alone,
 # with no dependencies.
 qrcode = { version = "0.14", default-features = false, optional = true }
@@ -55,10 +55,15 @@ futures = { workspace = true }
 semver = { workspace = true }
 # The scratch folder `luxe update` runs the installer script in, removed when it finishes
 tempfile = "3"
+# `luxe --acp`: the Agent Client Protocol's message types. Only the schema, which is semver-stable at
+# 1.x; the connection is luxe's own, on tokio, rather than the SDK's fast-moving framework.
+agent-client-protocol-schema = { version = "1.24", default-features = false }
 
 [dev-dependencies]
 # The guide check: what luxe would silently ignore in a config example
 serde_ignored = "0.1"
+# `tokio::time::pause`: a session load that waits for its history is tested against a paused clock
+tokio = { workspace = true, features = ["test-util"] }
 
 [features]
 default = ["clipboard-images", "remote"]

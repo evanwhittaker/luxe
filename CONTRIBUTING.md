@@ -274,6 +274,7 @@ cargo run -p luxe-tui --example fixture_svg   -- --census    # glyphs still draw
 cargo run -p luxe-tui --example fixture_cast  -- --list      # scripted demos (asciicast v2)
 
 scripts/site-fonts.sh               # rebuild subset webfonts (needs fonttools + brotli)
+scripts/zed-theme.sh                # rewrite editors/zed/themes/luxe.json from luxe's theme
 scripts/social-card.sh              # re-render web/public/social.png from the card page
 python3 scripts/voice-check.py --review
 ```
@@ -343,7 +344,8 @@ One version for the whole workspace (`[workspace.package]` in `Cargo.toml`), fol
 the version on `main` is always the next release. The first pull request to the public repository
 that changes what ships (`crates/`, `Cargo.toml`, `Cargo.lock`) after a release, which is when a
 `v<version>` tag marks the current one, bumps it by exactly one step, updates the internal
-path-dependency pins to match, and adds a `## [x.y.z]` section to `CHANGELOG.md`. Later pull
+path-dependency pins and `editors/zed/extension.toml` to match (`scripts/zed-theme.sh --check` fails
+CI when that file lags), and adds a `## [x.y.z]` section to `CHANGELOG.md`. Later pull
 requests before the next release owe no bump and add their entries to that section; one that
 breaks something may still move a pending patch to a minor, one step past the last release. The
 `Version` workflow runs `scripts/version-check.py` against the target branch to hold it to that;
@@ -390,6 +392,15 @@ exists. Publish its first version by hand (`cargo publish -p <crate>`), then on 
 crate's **Settings → Trusted Publishing** and add GitHub for `evanwhittaker/luxe`, with workflow
 `release.yml` and no environment, before the next tag. Without it the release stops at that crate
 with "403 Forbidden: The provided access token is not valid", and every crate after it waits.
+
+Editors such as Zed and the JetBrains IDEs install agents from the
+[ACP Registry](https://github.com/agentclientprotocol/registry). Once a release is up,
+`scripts/acp-registry-entry.sh <version> <dir>` writes `<dir>/luxe/` from it: `agent.json`, with
+each archive pinned to the release's own checksum, and `icon.svg`, drawn from the mark. The first
+listing is a pull request adding that folder to a fork of the registry. After that, the registry
+picks up each new GitHub release by itself. Its CI loads every archive and runs `luxe --acp` to
+check that `initialize` offers a sign-in method, which is why the archives are `.tar.gz` and why
+`luxe-auth-login` must stay.
 
 ## Development-only files
 

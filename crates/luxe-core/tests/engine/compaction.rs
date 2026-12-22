@@ -696,5 +696,6 @@ async fn a_prompt_the_provider_refuses_as_too_long_is_summarized_and_retried() {
 }
 
 mod cancel;
+mod command_end;
 mod refusals;
 mod summaries;

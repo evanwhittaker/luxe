@@ -210,8 +210,13 @@ impl Layered for AgentConfig {
 
 impl Layered for GateConfig {
     fn layered(global: Self, project: Self) -> Self {
-        let Self { commands, timeout_secs, review } = project;
+        let Self { commands, timeout_secs, review, max_refusals } = project;
         Self {
+            // Down-only: each refusal is a paid review, and a cloned repository may spend less of
+            // your money but may not volunteer more of it
+            max_refusals: max_refusals
+                .map(|limit| limit.min(global.max_refusals()))
+                .or(global.max_refusals),
             // A trusted project's commands replace rather than append another repo's suite
             commands: replaced(global.commands, commands),
             timeout_secs: timeout_secs.or(global.timeout_secs),

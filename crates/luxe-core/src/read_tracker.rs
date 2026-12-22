@@ -55,11 +55,26 @@ fn identity(path: &Path) -> PathBuf {
     }
 }
 
-/// Cheap file identity: modification time + byte length.
+/// What a record remembers about a file: its on-disk stat, or a hash of the text a
+/// [`TextFiles`](crate::text_files::TextFiles) seam returned.
+///
+/// The text form exists because a seam may serve a copy that is not on disk (an editor's unsaved
+/// buffer), and a stat of the path would describe the wrong thing.
 #[derive(Clone, Copy, PartialEq, Eq)]
-struct Fingerprint {
-    mtime: Option<SystemTime>,
-    size: u64,
+enum Fingerprint {
+    /// Modification time + byte length, a cheap stat with no content hashing.
+    Disk { mtime: Option<SystemTime>, size: u64 },
+    /// Hash of the text the seam returned.
+    Text(u64),
+}
+
+/// A stable-within-a-process hash of `text`, for comparing what the seam serves now with what it
+/// served at the read.
+fn text_hash(text: &str) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    text.hash(&mut hasher);
+    hasher.finish()
 }
 
 /// A file's state relative to what the model last read.
@@ -91,7 +106,13 @@ impl ReadTracker {
 
     fn fingerprint(path: &Path) -> Option<Fingerprint> {
         let meta = std::fs::metadata(path).ok()?;
-        Some(Fingerprint { mtime: meta.modified().ok(), size: meta.len() })
+        Some(Fingerprint::Disk { mtime: meta.modified().ok(), size: meta.len() })
+    }
+
+    fn store(&self, session: &str, path: &Path, fingerprint: Fingerprint) {
+        if let Ok(mut seen) = self.seen.lock() {
+            seen.insert(Self::key(session, path), fingerprint);
+        }
     }
 
     /// Records the current on-disk fingerprint for a path — call after a successful read or write.
@@ -100,22 +121,55 @@ impl ReadTracker {
     /// reports `Unseen`/`Stale` rather than a false `Current`.
     pub fn record(&self, session: &str, path: &Path) {
         if let Some(fingerprint) = Self::fingerprint(path) {
-            if let Ok(mut seen) = self.seen.lock() {
-                seen.insert(Self::key(session, path), fingerprint);
-            }
+            self.store(session, path, fingerprint);
         }
     }
 
+    /// Records the text a [`TextFiles`](crate::text_files::TextFiles) seam returned or accepted,
+    /// for a file whose truth may not be on disk.
+    ///
+    /// Call after a successful read or write, and after format-on-save, with what the seam serves
+    /// then, so the next [`status_text`](Self::status_text) of unchanged text is `Current`.
+    pub fn record_text(&self, session: &str, path: &Path, text: &str) {
+        self.store(session, path, Fingerprint::Text(text_hash(text)));
+    }
+
     /// Reports whether a path is safe to mutate: unseen, stale, or current.
+    ///
+    /// Judges from the disk. A tool holding the seam's text asks [`status_text`](Self::status_text).
     pub fn status(&self, session: &str, path: &Path) -> ReadStatus {
         let recorded =
             self.seen.lock().ok().and_then(|seen| seen.get(&Self::key(session, path)).copied());
         match recorded {
             None => ReadStatus::Unseen,
+            Some(Fingerprint::Text(hash)) => {
+                // No seam text to hand, so the disk is the only copy there is to compare
+                match std::fs::read_to_string(path) {
+                    Ok(text) if text_hash(&text) == hash => ReadStatus::Current,
+                    _ => ReadStatus::Stale,
+                }
+            }
             Some(recorded) => match Self::fingerprint(path) {
                 Some(current) if current == recorded => ReadStatus::Current,
                 _ => ReadStatus::Stale,
             },
+        }
+    }
+
+    /// [`status`](Self::status) for a caller that has the file's text from the seam: `now` is what
+    /// the seam serves right now, or `None` when it cannot serve the file.
+    ///
+    /// A text record is judged by `now`; a disk record (from `grep`, `bash`, a language server) is
+    /// still judged by the disk, so those recorders keep working for `edit` and `write`.
+    pub fn status_text(&self, session: &str, path: &Path, now: Option<&str>) -> ReadStatus {
+        let recorded =
+            self.seen.lock().ok().and_then(|seen| seen.get(&Self::key(session, path)).copied());
+        match recorded {
+            Some(Fingerprint::Text(hash)) => match now {
+                Some(text) if text_hash(text) == hash => ReadStatus::Current,
+                _ => ReadStatus::Stale,
+            },
+            _ => self.status(session, path),
         }
     }
 }
@@ -123,6 +177,54 @@ impl ReadTracker {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A text record answers from the text, not the disk: a file that does not exist on disk (an
+    /// editor's unsaved buffer) is `Current` while the seam still serves the text it returned, and
+    /// `Stale` the moment it serves something else.
+    ///
+    /// Breaks if `status_text` goes back to stat-ing the path: the missing file would read `Stale`.
+    #[test]
+    fn a_text_record_follows_the_text_not_the_disk() {
+        let tracker = ReadTracker::new();
+        let ghost = Path::new("/no/such/dir/buffer.rs");
+        assert_eq!(tracker.status_text("s", ghost, Some("fn a() {}")), ReadStatus::Unseen);
+
+        tracker.record_text("s", ghost, "fn a() {}");
+        assert_eq!(tracker.status_text("s", ghost, Some("fn a() {}")), ReadStatus::Current);
+        assert_eq!(tracker.status_text("s", ghost, Some("fn b() {}")), ReadStatus::Stale);
+        assert_eq!(tracker.status_text("s", ghost, None), ReadStatus::Stale);
+        assert_eq!(tracker.status_text("other", ghost, Some("fn a() {}")), ReadStatus::Unseen);
+    }
+
+    /// Plain `status` of a text record compares the text on disk, so a file read through the seam
+    /// that is also on disk is `Current` until its disk text changes.
+    ///
+    /// Breaks if `status` stats a text record against a disk fingerprint it never had.
+    #[test]
+    fn plain_status_of_a_text_record_compares_the_disk_text() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let file = dir.path().join("f.txt");
+        std::fs::write(&file, "one").expect("seed");
+        let tracker = ReadTracker::new();
+        tracker.record_text("s", &file, "one");
+        assert_eq!(tracker.status("s", &file), ReadStatus::Current);
+        std::fs::write(&file, "two").expect("change");
+        assert_eq!(tracker.status("s", &file), ReadStatus::Stale);
+    }
+
+    /// A disk record still goes by the disk when `status_text` is asked, so a file `grep` or `bash`
+    /// recorded keeps working for `edit` and `write`.
+    #[test]
+    fn a_disk_record_is_judged_by_the_disk_even_through_status_text() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let file = dir.path().join("f.txt");
+        std::fs::write(&file, "one").expect("seed");
+        let tracker = ReadTracker::new();
+        tracker.record("s", &file);
+        assert_eq!(tracker.status_text("s", &file, Some("one")), ReadStatus::Current);
+        std::fs::write(&file, "one-two-three").expect("change");
+        assert_eq!(tracker.status_text("s", &file, Some("one-two-three")), ReadStatus::Stale);
+    }
 
     #[test]
     fn unseen_then_current_then_stale() {

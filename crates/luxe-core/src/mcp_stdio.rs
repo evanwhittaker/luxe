@@ -197,7 +197,7 @@ impl McpStdioClient {
             cmd.current_dir(dir);
         }
         if !env.is_empty() {
-            cmd.envs(env.iter().map(|(k, v)| (k.as_str(), crate::mcp_client::expand_env(v))));
+            cmd.envs(env.iter().map(|(k, v)| (k.as_str(), config.resolved_value(v))));
         }
 
         let mut child = cmd.spawn().map_err(|e| McpStdioError::Spawn(e.to_string()))?;

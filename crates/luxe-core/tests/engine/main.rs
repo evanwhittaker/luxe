@@ -18,4 +18,6 @@ mod nested_instructions;
 mod project_reads;
 mod remediation;
 mod review_restore;
+mod text_files;
+mod tool_progress;
 mod turns;

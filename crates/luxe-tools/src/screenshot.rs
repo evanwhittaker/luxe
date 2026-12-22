@@ -377,6 +377,7 @@ mod tests {
             hook_ctx: None,
             // The signal itself: `None` is "no front-end can ask a human anything".
             question_broker: None,
+            text_files: None,
         };
 
         let result =

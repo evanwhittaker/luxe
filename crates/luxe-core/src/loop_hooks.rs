@@ -85,8 +85,9 @@ pub async fn build_hooks(
     let (journal_path, archive_path) = journal_paths(&repo_root);
     ensure_journal(&journal_path).await;
     // Where this phase starts. Without it a review sees the working tree against `HEAD`, which is
-    // empty the moment the agent commits its own work.
-    controller.record_phase_baseline(&repo_root).await;
+    // empty the moment the agent commits its own work. Kept across restarts, which can come
+    // partway through a phase
+    controller.ensure_phase_baseline(&repo_root).await;
 
     // Runaway guards own the error count, and self-continuation is what waits, so the guards are
     // built first and shared: a failed turn now paces the next iteration instead of being retried

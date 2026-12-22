@@ -126,7 +126,7 @@ async fn a_reviewer_that_will_never_be_satisfied_stops_being_asked() {
         Arc::new(Context(Ok("+ pycache noise".into()))),
     );
 
-    for attempt in 1..=MAX_REVIEWER_REFUSALS {
+    for attempt in 1..=DEFAULT_MAX_REFUSALS {
         assert!(
             matches!(gate.run(1, "this phase", &|_| {}).await, GateOutcome::Refused(_)),
             "attempt {attempt} must still be refused"
@@ -138,9 +138,35 @@ async fn a_reviewer_that_will_never_be_satisfied_stops_being_asked() {
     assert!(message.contains("luxe loop phase --set 2"), "says how to accept it: {message}");
     assert_eq!(
         asked.load(std::sync::atomic::Ordering::SeqCst),
-        MAX_REVIEWER_REFUSALS as usize,
+        DEFAULT_MAX_REFUSALS as usize,
         "and the reviewer is not paid for the attempt past its cap"
     );
+}
+
+/// A gate given its own refusal limit (`gate.max_refusals`) holds at that limit, not the default.
+///
+/// The break this catches: the setting read from config but never reaching the gate.
+#[tokio::test]
+async fn a_gate_holds_at_its_own_refusal_limit() {
+    let asked = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let gate = PhaseGate::new()
+        .with_reviewer(
+            Arc::new(Counting {
+                asked: asked.clone(),
+                outcome: PhaseReviewOutcome::Fix(vec!["not done".into()]),
+            }),
+            Arc::new(Context(Ok("+ change".into()))),
+        )
+        .with_max_refusals(2);
+
+    for _ in 0..2 {
+        assert!(matches!(gate.run(1, "this phase", &|_| {}).await, GateOutcome::Refused(_)));
+    }
+    let GateOutcome::Held(message) = gate.run(1, "this phase", &|_| {}).await else {
+        panic!("held at its own limit of 2")
+    };
+    assert!(message.contains("2 times"), "{message}");
+    assert_eq!(asked.load(std::sync::atomic::Ordering::SeqCst), 2);
 }
 
 /// The count is per phase: a new phase gets the reviewer's full attention again.
@@ -155,7 +181,7 @@ async fn the_refusal_count_resets_with_the_phase() {
         Arc::new(Context(Ok("+ change".into()))),
     );
 
-    for _ in 0..MAX_REVIEWER_REFUSALS {
+    for _ in 0..DEFAULT_MAX_REFUSALS {
         gate.run(1, "this phase", &|_| {}).await;
     }
     assert!(

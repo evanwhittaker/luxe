@@ -763,3 +763,6 @@ async fn an_engine_that_closes_hands_over_its_carryover() {
     let closer = EngineCloser { task, grace: std::time::Duration::from_secs(5) };
     assert!(closer.close(&actions).await.is_some());
 }
+
+mod editor_files;
+mod progress_streaming;

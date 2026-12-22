@@ -48,6 +48,14 @@ fn every_github_failure_says_what_to_do() {
     }
 }
 
+/// A reply that doesn't parse names what was wrong with it, so a report can say which field broke.
+#[test]
+fn an_unreadable_reply_names_the_parse_error() {
+    let error = GitHubError::Unreadable(serde_json::from_str::<u8>("x").unwrap_err());
+    let failure = failure(error);
+    assert!(failure.message.contains("expected value at line 1 column 1"), "{}", failure.message);
+}
+
 /// Pauses a record write under `root` between its claim and the write, when a test asked for
 /// that root: the window a newer request used to begin in.
 pub(super) async fn paused_before_record_save(root: &std::path::Path) {

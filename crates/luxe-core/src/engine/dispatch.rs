@@ -96,13 +96,15 @@ impl Engine {
             // question's default.
             question_broker: matches!(self.ask_resolution, AskResolution::Prompt)
                 .then(|| self.question_broker.clone()),
+            text_files: self.config.tool_registry.text_files(),
         };
 
         // Classify before `args` is moved into the tool, for the debugger nudge below.
         let test_call = is_test_command(&tc.name, &args);
         let stray = crate::tool::stray_arguments(&tool.schema(), tool.argument_aliases(), &args);
         debug!(tool = %tc.name, "running tool");
-        let mut result = match self.run_bounded(tool, args, &tool_cx).await {
+        let run = self.run_bounded(tool, args, &tool_cx);
+        let mut result = match self.with_progress(&tc.id, event_tx, run).await {
             Ok(result) => result,
             Err(stopped) => {
                 warn!(tool = %tc.name, reason = ?stopped, "tool call stopped before it finished");
@@ -256,6 +258,20 @@ impl Engine {
         if let Some(path) = plan_write.filter(|_| !result.is_error) {
             let _ = event_tx.send(Event::PlanWritten { path }).await;
         }
+    }
+
+    /// Runs `call`, scoped with a progress reporter for call `id` when the registry streams.
+    async fn with_progress<T>(
+        &self,
+        id: &str,
+        event_tx: &mpsc::Sender<Event>,
+        call: impl std::future::Future<Output = T>,
+    ) -> T {
+        if !self.config.tool_registry.streams_progress() {
+            return call.await;
+        }
+        let progress = crate::tool_progress::ToolProgress::new(id, event_tx.clone());
+        crate::tool_progress::scope(progress, call).await
     }
 
     /// Run `tool`, stopping on cancellation or its declared deadline.

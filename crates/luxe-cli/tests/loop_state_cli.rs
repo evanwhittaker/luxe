@@ -68,6 +68,29 @@ fn setting_the_phase_does_not_reset_the_run() {
     assert_eq!(after["max_turns_per_run"], 8, "a tuning field is not reset to its default");
 }
 
+/// Accepting a phase by hand (`--set` to the next one) starts the next phase from `HEAD`, the same
+/// as when the gate passes it.
+///
+/// The break this catches: the old phase's baseline carried into the next one, now that a restart
+/// keeps it, so the next phase's review would judge both phases' work as one.
+#[test]
+fn accepting_a_phase_starts_the_next_from_head() {
+    let dir = tempfile::tempdir().unwrap();
+    let git = |args: &[&str]| {
+        let out = Command::new("git").args(args).current_dir(dir.path()).output().unwrap();
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    };
+    git(&["init", "-q"]);
+    git(&["-c", "user.name=t", "-c", "user.email=t@e", "commit", "-q", "--allow-empty", "-m", "x"]);
+    let path = a_run_in_progress(dir.path());
+
+    luxe(dir.path(), &["loop", "phase", "--set", "4"]);
+
+    let after = state(&path);
+    assert_eq!(after["current_phase"], 4);
+    assert_eq!(after["phase_baseline"], git(&["rev-parse", "HEAD"]), "the next phase starts here");
+}
+
 /// `status` reports the run on disk.
 ///
 /// The break this catches: printing a default `LoopState`, so a paused run at phase 3 iteration 40
