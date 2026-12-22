@@ -138,11 +138,9 @@ impl Engine {
                 .await?
             {
                 ReplyOutcome::Committed(committed) => committed,
-                // Nothing came back, so there is nothing to answer and nothing to run. A placeholder
-                // would be an empty text block, which Anthropic rejects on every later request.
-                ReplyOutcome::Nothing { leaf: unchanged } => {
-                    leaf = unchanged;
-                    ended = self.report_empty_reply(&event_tx).await;
+                ReplyOutcome::Nothing { leaf: unanswered, reasoning_only } => {
+                    leaf = unanswered;
+                    ended = self.report_empty_reply(reasoning_only, &event_tx).await;
                     break;
                 }
             };

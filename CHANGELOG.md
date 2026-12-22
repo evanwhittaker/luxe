@@ -9,6 +9,14 @@ The version on `main` is always the next release. The first change to what ships
 `Cargo.toml`, `Cargo.lock`) after a release bumps it one step and opens its section here, and later
 changes add to that section until it ships; `scripts/version-check.py` holds them to it.
 
+## [0.2.2]
+
+### Fixed
+
+- An Anthropic stream that reports usage before giving a stop reason no longer ends the turn early.
+- A reply with thinking but no answer or tool call now says so. If the model sends no reply, luxe
+  tells you that your message was saved rather than asking you to send it again.
+
 ## [0.2.1]
 
 ### Security

@@ -284,7 +284,12 @@ impl Provider for AnthropicProvider {
 
         // Decode the SSE body as it arrives: reasoning and text have to reach the UI while the
         // model is still producing them, and a cancel has to be able to drop the connection.
-        Ok(crate::sse::decode(response.bytes_stream(), cancel, AnthropicDecoder::default()))
+        let request_id = response
+            .headers()
+            .get("request-id")
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned);
+        Ok(crate::sse::decode(response.bytes_stream(), cancel, AnthropicDecoder::new(request_id)))
     }
 
     /// Five minutes, or an hour on the long tier — unless the request would cache differently when

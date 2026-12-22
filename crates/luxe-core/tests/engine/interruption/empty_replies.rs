@@ -2,8 +2,10 @@
 
 use super::*;
 
-/// Answers with nothing at all — the shape a stream dropped by a cancel leaves behind.
-struct SilentProvider;
+/// Streams no answer, optionally after signed reasoning.
+struct SilentProvider {
+    reasoned: bool,
+}
 
 #[async_trait::async_trait]
 impl Provider for SilentProvider {
@@ -16,7 +18,16 @@ impl Provider for SilentProvider {
         _request: CompletionRequest,
         _cancel: tokio::sync::watch::Receiver<bool>,
     ) -> Result<BoxStream<'static, ProviderEvent>, ProviderError> {
-        Ok(Box::pin(stream::iter(Vec::new())))
+        let events = if self.reasoned {
+            vec![
+                ProviderEvent::ThinkingDelta { index: 0, delta: "Not an answer".into() },
+                ProviderEvent::ThinkingSignature { index: 0, signature: "signed".into() },
+                ProviderEvent::Done { reason: StopReason::EndTurn },
+            ]
+        } else {
+            Vec::new()
+        };
+        Ok(Box::pin(stream::iter(events)))
     }
 }
 
@@ -27,6 +38,24 @@ impl Provider for SilentProvider {
 /// took the session with it.
 #[tokio::test]
 async fn a_call_that_comes_back_empty_commits_nothing_and_says_so() {
+    let (reported, messages) = unanswered_turn(false).await;
+    assert!(reported.contains("empty response"), "{reported}");
+    assert!(reported.contains("Your message was saved"), "{reported}");
+    assert_eq!(messages, vec![Message::user("are you there")]);
+}
+
+/// A signed thinking block belongs in the transcript, but a turn that only thought didn't answer.
+#[tokio::test]
+async fn a_thinking_only_reply_is_reported_without_losing_reasoning() {
+    let (reported, messages) = unanswered_turn(true).await;
+    assert!(reported.contains("thinking but no answer"), "{reported}");
+    assert_eq!(messages.len(), 2);
+    assert!(
+        matches!(messages[1].content.as_slice(), [ContentBlock::Thinking { signature: Some(signature), .. }] if signature == "signed")
+    );
+}
+
+async fn unanswered_turn(reasoned: bool) -> (String, Vec<Message>) {
     let tmp = tempfile::tempdir().unwrap();
     let mut store = JsonlSessionStore::new(tmp.path().join("sessions"));
     let session_id = store.create("/tmp/test").unwrap();
@@ -35,7 +64,7 @@ async fn a_call_that_comes_back_empty_commits_nothing_and_says_so() {
     let (action_tx, mut event_rx) = Engine::spawn(config(
         store,
         session_id.clone(),
-        Arc::new(SilentProvider),
+        Arc::new(SilentProvider { reasoned }),
         ToolRegistry::new(),
     ));
 
@@ -54,7 +83,6 @@ async fn a_call_that_comes_back_empty_commits_nothing_and_says_so() {
             _ => None,
         });
     let reported = reported.expect("an answer nobody can see is still an answer to report");
-    assert!(reported.contains("empty response"), "{reported}");
 
     let messages: Vec<Message> = reader
         .load(&session_id)
@@ -65,10 +93,9 @@ async fn a_call_that_comes_back_empty_commits_nothing_and_says_so() {
             _ => None,
         })
         .collect();
-    assert_eq!(messages.len(), 1, "only the user's own message is in the transcript");
     assert_eq!(messages[0].role, Role::User);
-
     let _ = action_tx.send(Action::Close).await;
+    (reported, messages)
 }
 
 /// A session an older build poisoned still resumes: the empty block is dropped on the way to the

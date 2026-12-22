@@ -11,16 +11,8 @@ use super::*;
 pub(super) enum ReplyOutcome {
     /// The model produced something, and it is now in the transcript.
     Committed(CommittedReply),
-    /// Not one block came back, so nothing was committed.
-    ///
-    /// Either the stream was dropped before it yielded anything (a cancel already in effect) or
-    /// the model genuinely answered with nothing. Both leave the turn with nothing to say and
-    /// nothing to run, and writing a placeholder message for them is what ends a session: an
-    /// empty text block is a `400` that replays on every later request.
-    Nothing {
-        /// The leaf, unchanged except for any usage the call still billed.
-        leaf: EntryId,
-    },
+    /// No answer or tool calls came back; only any reasoning and billed usage were committed.
+    Nothing { leaf: EntryId, reasoning_only: bool },
 }
 
 /// What one committed assistant reply left the turn holding.

@@ -43,6 +43,36 @@ fn a_refusal_is_not_an_end_of_turn() {
     assert_eq!(reason("end_turn"), StopReason::EndTurn);
 }
 
+/// A usage update without a stop reason must not end the stream before the final update.
+#[test]
+fn a_usage_only_delta_does_not_end_the_message() {
+    let events = decode(concat!(
+        "event: message_start\ndata: {\"message\":{\"usage\":{\"input_tokens\":42,\"output_tokens\":0}}}\n\n",
+        "event: message_delta\ndata: {\"delta\":{\"stop_reason\":null},\"usage\":{\"output_tokens\":0}}\n\n",
+        "event: message_delta\ndata: {\"delta\":{\"stop_reason\":\"tool_use\"},\"usage\":{\"output_tokens\":48}}",
+    ));
+    let [ProviderEvent::Usage(usage), ProviderEvent::Done { reason }] = &events[..] else {
+        panic!("{events:?}");
+    };
+    assert_eq!(usage.prompt_tokens, 42);
+    assert_eq!(usage.completion_tokens, 48);
+    assert_eq!(*reason, StopReason::ToolCall);
+}
+
+/// The last frame can close a stream that only sent usage, without losing the measurement.
+#[test]
+fn message_stop_flushes_usage_without_a_stop_reason() {
+    let events = decode(concat!(
+        "event: message_delta\ndata: {\"delta\":{},\"usage\":{\"output_tokens\":5}}\n\n",
+        "event: message_stop\ndata: {}",
+    ));
+    let [ProviderEvent::Usage(usage), ProviderEvent::Done { reason }] = &events[..] else {
+        panic!("{events:?}");
+    };
+    assert_eq!(usage.completion_tokens, 5);
+    assert_eq!(*reason, StopReason::EndTurn);
+}
+
 /// Frames that carry nothing for the engine produce no event, rather than an empty text delta
 /// the engine has to filter.
 #[test]
