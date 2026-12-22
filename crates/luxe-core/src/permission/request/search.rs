@@ -96,6 +96,7 @@ pub(super) fn root_checks(paths: &[String], root: &Path) -> Vec<Check> {
     let mut checks = Vec::new();
     for path in paths {
         checks.push(Check { permission: "read".into(), input: path.clone() });
+        checks.extend(super::links::target_checks("read", path, root));
         if is_external(path, root) {
             checks.push(Check {
                 permission: EXTERNAL_DIRECTORY.into(),
@@ -109,15 +110,17 @@ pub(super) fn root_checks(paths: &[String], root: &Path) -> Vec<Check> {
 /// The rules that remember one out-of-project scope: the scope itself and everything under it.
 ///
 /// Only the `external_directory` guard; a pattern-wide rule on the tool could not honestly cover
-/// every file the scope holds.
+/// every file the scope holds. A scope that leads out through a link is remembered at its target
+/// too, since that's where the guard asks.
 pub(super) fn external_scope_rules(scope: &str, root: &Path) -> Vec<Rule> {
-    if !is_external(scope, root) {
-        return Vec::new();
-    }
-    let absolute = crate::paths::display(&normalize(scope, root));
+    let as_written = is_external(scope, root).then(|| normalize(scope, root));
+    let target = super::links::external_link_target(scope, root);
+    as_written.into_iter().chain(target).flat_map(|folder| folder_rules(&folder)).collect()
+}
+
+/// The guard's allow for `folder` and everything under it.
+fn folder_rules(folder: &Path) -> [Rule; 2] {
+    let absolute = crate::paths::display(folder);
     let subtree = format!("{}/*", absolute.trim_end_matches('/'));
-    [absolute, subtree]
-        .iter()
-        .map(|pattern| rule(EXTERNAL_DIRECTORY, pattern, PermissionAction::Allow))
-        .collect()
+    [absolute, subtree].map(|pattern| rule(EXTERNAL_DIRECTORY, &pattern, PermissionAction::Allow))
 }

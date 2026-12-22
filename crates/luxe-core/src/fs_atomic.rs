@@ -67,8 +67,23 @@ pub fn replace_preserving_mode(path: &Path, bytes: &[u8]) -> io::Result<()> {
 ///
 /// For the user's own files, which the edit and write tools and the formatter rewrite. A rename
 /// puts a new file in the old one's place, so a mode not carried over is the new file's default.
+/// A symbolic link to a file stays a link and the file it names is saved, as an editor does it.
 pub fn replace_keeping_mode(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    write_then_rename(path, bytes, existing_mode(path))
+    let target = save_target(path);
+    write_then_rename(&target, bytes, existing_mode(&target))
+}
+
+/// Where a save of `path` lands: the file a symbolic link names, or `path` itself.
+///
+/// Only a link to a file that exists is followed. That's the target the permission check judged;
+/// a dangling link has none, so the save replaces the link.
+fn save_target(path: &Path) -> PathBuf {
+    let is_link = fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_symlink());
+    let names_a_file = is_link && fs::metadata(path).is_ok_and(|meta| meta.is_file());
+    match names_a_file.then(|| fs::canonicalize(path)) {
+        Some(Ok(real)) => real,
+        _ => path.to_path_buf(),
+    }
 }
 
 /// Replace `path` with `bytes` atomically but without syncing: a reader never sees half of it, and

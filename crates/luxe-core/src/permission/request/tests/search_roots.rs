@@ -153,11 +153,15 @@ fn ast_grep_search_and_preview_outside_the_project_ask() {
     }
 }
 
-/// Every structural scope must be checked, including an outside path after an internal one.
+/// Every structural scope must be checked, including an outside path after an internal one. The
+/// outside path is one that exists nowhere: `/etc` is a link on macOS, which adds its target.
 #[test]
 fn ast_grep_roots_include_all_supplied_paths() {
-    let request =
-        build_request("ast_grep", &json!({"action": "search", "paths": ["src", "/etc"]}), &root());
+    let request = build_request(
+        "ast_grep",
+        &json!({"action": "search", "paths": ["src", "/srv/other"]}),
+        &root(),
+    );
     assert_eq!(PermissionEngine::permissive().decide(&request), Ask);
     let roots: Vec<_> = request
         .checks
@@ -165,7 +169,7 @@ fn ast_grep_roots_include_all_supplied_paths() {
         .filter(|check| check.permission == "read")
         .map(|check| check.input.as_str())
         .collect();
-    assert_eq!(roots, ["src", "/etc"]);
+    assert_eq!(roots, ["src", "/srv/other"]);
 }
 
 /// The structural tool's actual aliases and empty-array default must not be dropped by extraction.
@@ -310,12 +314,13 @@ fn lsp_file_reads_outside_the_project_ask() {
     }
 }
 
-/// Every diagnostics batch entry must be checked, not just a separately supplied single file.
+/// Every diagnostics batch entry must be checked, not just a separately supplied single file. The
+/// outside path exists nowhere, so no link on the host adds a check at a target.
 #[test]
 fn lsp_diagnostics_uses_all_batch_paths_with_batch_precedence() {
     let request = build_request(
         "lsp_diagnostics",
-        &json!({"path": "safe.rs", "paths": ["src/a.rs", "/etc/hosts"]}),
+        &json!({"path": "safe.rs", "paths": ["src/a.rs", "/srv/other/hosts"]}),
         &root(),
     );
     assert_eq!(PermissionEngine::permissive().decide(&request), Ask);
@@ -325,7 +330,7 @@ fn lsp_diagnostics_uses_all_batch_paths_with_batch_precedence() {
         .filter(|check| check.permission == "read")
         .map(|check| check.input.as_str())
         .collect();
-    assert_eq!(paths, ["src/a.rs", "/etc/hosts"]);
+    assert_eq!(paths, ["src/a.rs", "/srv/other/hosts"]);
     let secret = build_request("lsp_diagnostics", &json!({"paths": ["src/a.rs", ".env"]}), &root());
     assert_eq!(PermissionEngine::permissive().decide(&secret), Deny);
 }

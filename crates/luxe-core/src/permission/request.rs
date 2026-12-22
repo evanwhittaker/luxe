@@ -11,6 +11,7 @@ use std::path::{Component, Path, PathBuf};
 use super::{rule, Rule, EXTERNAL_DIRECTORY};
 
 mod execution;
+mod links;
 mod search;
 
 /// Guard key: fires on a shell fork-bomb signature (denied by default).
@@ -153,10 +154,29 @@ pub fn is_mutating_path_tool(tool: &str) -> bool {
 /// The same normalization the `external_directory` guard fires on, exposed so nothing else has to
 /// re-derive "is this outside the project". A second implementation would drift, and the two
 /// answers disagreeing is how a path gets guarded but not recorded — or recorded but not guarded.
+///
+/// A link inside the project that leads out of it counts, at its target: that's the file a write
+/// through it changes.
 pub fn external_target(tool: &str, args: &serde_json::Value, root: &Path) -> Option<PathBuf> {
     let input = primary_input(tool, args);
-    (is_path_tool(tool) && !input.is_empty() && is_external(&input, root))
-        .then(|| normalize(&input, root))
+    if !is_path_tool(tool) || input.is_empty() {
+        return None;
+    }
+    if is_external(&input, root) {
+        return Some(normalize(&input, root));
+    }
+    links::external_link_target(&input, root)
+}
+
+/// The out-of-project guard for `path`, and what it owes at a link's target under `key`.
+fn path_checks(key: &str, path: &str, root: &Path) -> Vec<Check> {
+    let mut checks = Vec::new();
+    if is_external(path, root) {
+        let absolute = crate::paths::display(&normalize(path, root));
+        checks.push(Check { permission: EXTERNAL_DIRECTORY.to_string(), input: absolute });
+    }
+    checks.extend(links::target_checks(key, path, root));
+    checks
 }
 
 /// Detect the classic shell fork bomb (`:(){ :|:& };:` and close variants), which token/glob
@@ -228,32 +248,25 @@ pub fn build_request(tool: &str, args: &serde_json::Value, root: &Path) -> Permi
     checks.extend(bash_segment_checks(tool, &input));
     let mut edit_paths = applied_ast_grep_paths(tool, args);
     edit_paths.extend(applied_lsp_paths(tool, args));
-    checks.extend(
-        edit_paths.iter().map(|path| Check { permission: "edit".into(), input: path.clone() }),
-    );
+    for path in &edit_paths {
+        checks.push(Check { permission: "edit".into(), input: path.clone() });
+        checks.extend(links::target_checks("edit", path, root));
+    }
     let mut always = Vec::new();
     let search_paths = search::search_roots(tool, args);
     checks.extend(search::root_checks(&search_paths, root));
     checks.extend(search::grep_selector_checks(tool, args, &search_paths));
 
-    // External-directory guard for path tools.
     let mut external_dir = None;
-    if is_path_tool(tool) && !input.is_empty() && is_external(&input, root) {
-        let absolute = normalize(&input, root);
-        checks.push(Check {
-            permission: EXTERNAL_DIRECTORY.to_string(),
-            input: crate::paths::display(&absolute),
-        });
-        external_dir = absolute.parent().map(Path::to_path_buf);
+    if is_path_tool(tool) && !input.is_empty() {
+        checks.extend(path_checks(&key, &input, root));
+        external_dir = is_external(&input, root)
+            .then(|| normalize(&input, root).parent().map(Path::to_path_buf))
+            .flatten();
     }
     for path in others.iter().filter(|path| **path != input) {
         checks.push(Check { permission: key.clone(), input: path.clone() });
-        if is_external(path, root) {
-            checks.push(Check {
-                permission: EXTERNAL_DIRECTORY.to_string(),
-                input: crate::paths::display(&normalize(path, root)),
-            });
-        }
+        checks.extend(path_checks(&key, path, root));
     }
 
     // Fork-bomb guard for bash.
@@ -307,6 +320,9 @@ pub fn build_request(tool: &str, args: &serde_json::Value, root: &Path) -> Permi
             always.push(rule(&key, &input, super::PermissionAction::Allow));
         }
         _ => {}
+    }
+    if is_path_tool(tool) {
+        always.extend(links::target_always(&key, &input, root));
     }
 
     // One rule cannot honestly cover several unrelated paths, so a read of many offers no "always"

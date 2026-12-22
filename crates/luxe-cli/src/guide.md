@@ -5132,6 +5132,11 @@ with auto-approve on) and skipped otherwise, since a search can't stop to ask. T
 many were skipped; `read` the file to be asked. A walk over a huge tree stops at 100,000 files and
 says so.
 
+A path that goes through a symbolic link is also checked where the link leads, and the stricter
+answer wins. So `notes.txt` linked to `.env` is denied like `.env`, and a link to a folder outside
+the project asks like that folder does. Saving through a link changes the file it names and leaves
+the link in place. A search skips the links it finds on the way.
+
 An applied rename or code action is refused whole if the language server's edit names a file
 outside the project or inside a fetched repository. These checks cover what a tool is asked to
 open. They don't sandbox a language server, which can index other files and runs the project's own

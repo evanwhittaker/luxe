@@ -21,6 +21,35 @@ fn a_replace_keeping_mode_leaves_a_script_executable() {
     assert_eq!(fs::read(&script).unwrap(), b"#!/bin/sh\necho hi\n");
 }
 
+/// A dotfile linked into a repo stays linked: the save lands in the file the link names. Breaks if
+/// the rename goes over the link, which leaves a plain file in its place and the repo copy stale.
+#[cfg(unix)]
+#[test]
+fn a_save_through_a_link_updates_its_target_and_keeps_the_link() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("repo.toml");
+    let link = dir.path().join("config.toml");
+    fs::write(&target, b"old").unwrap();
+    std::os::unix::fs::symlink(&target, &link).unwrap();
+    replace_keeping_mode(&link, b"new").unwrap();
+    assert!(fs::symlink_metadata(&link).unwrap().file_type().is_symlink(), "still a link");
+    assert_eq!(fs::read(&target).unwrap(), b"new");
+}
+
+/// A dangling link names nothing the permission check judged, so a save replaces the link itself
+/// rather than creating a file wherever it points. Breaks if the save follows it.
+#[cfg(unix)]
+#[test]
+fn a_save_over_a_dangling_link_replaces_the_link() {
+    let dir = tempfile::tempdir().unwrap();
+    let nowhere = dir.path().join("elsewhere").join("gone.toml");
+    let link = dir.path().join("config.toml");
+    std::os::unix::fs::symlink(&nowhere, &link).unwrap();
+    replace_keeping_mode(&link, b"new").unwrap();
+    assert!(fs::symlink_metadata(&link).unwrap().is_file(), "a plain file now");
+    assert!(!nowhere.exists());
+}
+
 /// The mode kept is the mode the file had, bit for bit, not one the umask trimmed on the way.
 #[cfg(unix)]
 #[test]

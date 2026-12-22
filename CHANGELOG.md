@@ -9,6 +9,20 @@ The version on `main` is always the next release. The first change to what ships
 `Cargo.toml`, `Cargo.lock`) after a release bumps it one step and opens its section here, and later
 changes add to that section until it ships; `scripts/version-check.py` holds them to it.
 
+## [0.2.1]
+
+### Security
+
+- A path through a symbolic link is checked where the link leads, as well as where it's written.
+  Before, `notes.txt` linked to `.env` read as `notes.txt`, and a link in the project to a folder
+  outside it didn't ask. Now the stricter answer wins, for `read`, `edit`, `write`, the searches
+  and the code tools. See [security](docs/guide/security.md).
+
+### Fixed
+
+- An edit through a symbolic link saves the file it names and keeps the link. Before, the link was
+  replaced by a plain file, so a dotfile linked into a repo came unlinked.
+
 ## [0.2.0]
 
 ### Added
