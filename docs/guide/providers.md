@@ -118,7 +118,8 @@ luxe models refresh --force                # update the model catalog now
 
 luxe ships with the [models.dev](https://models.dev) catalog built in and refreshes it in the
 background, so a model released after your copy of luxe still has the right context window and
-price.
+price. It checks again every six hours while it runs, so luxe in your editor or a session left
+open offers a new model the next time you open `/model` or start a thread.
 
 ## Thinking
 

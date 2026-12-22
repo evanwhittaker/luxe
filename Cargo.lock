@@ -1992,7 +1992,7 @@ checksum = "4050469837a6ff301cd14c1f8f24f88549e6d548f24f64e2148eb0f72cebc51f"
 
 [[package]]
 name = "luxe-cli"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "agent-client-protocol-schema",
  "anyhow",
@@ -2026,7 +2026,7 @@ dependencies = [
 
 [[package]]
 name = "luxe-core"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "async-trait",
  "base16ct",
@@ -2058,7 +2058,7 @@ dependencies = [
 
 [[package]]
 name = "luxe-dap"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "async-trait",
  "luxe-core",
@@ -2072,7 +2072,7 @@ dependencies = [
 
 [[package]]
 name = "luxe-lsp"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "async-trait",
  "base16ct",
@@ -2096,7 +2096,7 @@ dependencies = [
 
 [[package]]
 name = "luxe-mcp"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "async-trait",
  "futures-util",
@@ -2116,7 +2116,7 @@ dependencies = [
 
 [[package]]
 name = "luxe-providers"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -2135,7 +2135,7 @@ dependencies = [
 
 [[package]]
 name = "luxe-remote"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "axum",
  "base16ct",
@@ -2158,7 +2158,7 @@ dependencies = [
 
 [[package]]
 name = "luxe-tools"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -2184,7 +2184,7 @@ dependencies = [
 
 [[package]]
 name = "luxe-tui"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "anyhow",
  "arboard",

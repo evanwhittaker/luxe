@@ -47,7 +47,7 @@ find "$target" -mindepth 1 -type d -empty -delete
 # slash matches nothing, so `docs/plan/` silently exports the whole directory). Publishing the
 # planning spine or `.pi/memory/` to a public repo is not a recoverable mistake.
 leaked=()
-for path in PROJECT.md PROGRESS.md PLAN.md ROADMAP.md docs/plan docs/eval .pi \
+for path in PROJECT.md PROGRESS.md PLAN.md ROADMAP.md docs/plan docs/eval .pi apps \
 	luxe-review-findings.md shine-text.md scripts/tool-ergonomics.sh; do
 	if [[ -f "$target/$path" ]] ||
 		[[ -d "$target/$path" && -n "$(find "$target/$path" -type f -print -quit)" ]]; then
@@ -96,6 +96,6 @@ if [[ -n "$hits" ]]; then
 fi
 
 echo "Clean tree written to: $target"
-echo "Excluded: PROJECT.md PROGRESS.md PLAN.md ROADMAP.md docs/plan/ docs/eval/ docs/HANDOFF-*.md .pi/"
+echo "Excluded: PROJECT.md PROGRESS.md PLAN.md ROADMAP.md docs/plan/ docs/eval/ docs/HANDOFF-*.md .pi/ apps/"
 echo
 echo "Next: cd $target && git init && git add -A && git commit -m 'Initial public release'"

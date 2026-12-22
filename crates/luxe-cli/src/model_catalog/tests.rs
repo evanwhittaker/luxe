@@ -268,3 +268,40 @@ fn a_guessed_row_isnt_offered() {
     let offered = offered(&[entry("served", false), entry("guessed", true)]);
     assert_eq!(offered.iter().map(|choice| choice.model.as_str()).collect::<Vec<_>>(), ["served"]);
 }
+
+/// A local stand-in for models.dev that answers every request with an empty catalog and counts
+/// how many it got.
+async fn serve_empty_catalog() -> (String, Arc<std::sync::atomic::AtomicUsize>) {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind loopback");
+    let url = format!("http://{}/api.json", listener.local_addr().expect("bound address"));
+    let hits = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let counter = hits.clone();
+    tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            let mut request = [0u8; 4096];
+            let _ = socket.read(&mut request).await;
+            counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let reply = "HTTP/1.1 200 OK\r\ncontent-length: 2\r\nconnection: close\r\n\r\n{}";
+            let _ = socket.write_all(reply.as_bytes()).await;
+        }
+    });
+    (url, hits)
+}
+
+/// The editor's agent and an open TUI run for days, and models ship in between. Breaks if the
+/// cache is revalidated only once, when the process starts. The period is a second because
+/// staleness is measured in whole seconds.
+#[tokio::test]
+async fn a_long_running_process_revalidates_once_the_cache_goes_stale() {
+    let (url, hits) = serve_empty_catalog().await;
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = dir.path().join("models-dev.json");
+    let refresher = tokio::spawn(keep_fresh(path, url, Duration::from_secs(1), false));
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    while hits.load(std::sync::atomic::Ordering::SeqCst) < 2 {
+        assert!(tokio::time::Instant::now() < deadline, "revalidated only once");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    refresher.abort();
+}

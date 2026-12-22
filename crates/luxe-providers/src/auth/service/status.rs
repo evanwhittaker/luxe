@@ -103,7 +103,7 @@ impl ProviderAuth {
             return CredentialStatus::Stored(credential.info());
         }
         for name in env {
-            if std::env::var(name).is_ok_and(|value| !value.trim().is_empty()) {
+            if (self.env_var)(name).is_some_and(|value| !value.trim().is_empty()) {
                 return CredentialStatus::Env((*name).to_string());
             }
         }

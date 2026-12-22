@@ -26,10 +26,14 @@ pub(crate) fn isolated_env() -> tempfile::TempDir {
         "LUXE_BASE_URL",
         "LUXE_CONFIG_DIR",
         "LUXE_STATE_DIR",
-        "OPENAI_API_KEY",
         "OPENAI_BASE_URL",
-        "ANTHROPIC_API_KEY",
     ] {
+        std::env::remove_var(var);
+    }
+    // Every key the catalog reads, not a hand-kept few: a host key for any provider makes it
+    // configured, and the menu tests then see that provider's models
+    let key_vars = luxe_providers::auth::provider_descriptors().iter().flat_map(|d| d.env);
+    for var in key_vars {
         std::env::remove_var(var);
     }
     dir

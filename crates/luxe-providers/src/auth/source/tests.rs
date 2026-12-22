@@ -142,7 +142,8 @@ async fn a_keyless_provider_survives_a_failing_fallback_command() {
     let (_dir, store) = store();
     let source = StoreAuth::new(store, "openai", ApiKind::OpenaiCompletions)
         .with_fallback(Some(ApiKey::new("!exit 1")))
-        .keyless(true);
+        .keyless(true)
+        .without_ambient_env();
     assert!(source.request_auth().await.unwrap().is_empty());
 }
 
@@ -190,7 +191,8 @@ async fn an_override_that_expands_to_nothing_leaves_the_stored_sign_in() {
 async fn a_config_fallback_applies_only_when_nothing_is_stored() {
     let (_dir, store) = store();
     let source = StoreAuth::new(store.clone(), "openai", ApiKind::OpenaiCompletions)
-        .with_fallback(Some(ApiKey::new("sk-config")));
+        .with_fallback(Some(ApiKey::new("sk-config")))
+        .without_ambient_env();
     assert_eq!(
         header(&source.request_auth().await.unwrap(), "authorization"),
         Some("Bearer sk-config")
@@ -207,7 +209,8 @@ async fn a_config_fallback_applies_only_when_nothing_is_stored() {
 #[tokio::test]
 async fn a_missing_credential_says_what_to_run() {
     let (_dir, store) = store();
-    let source = StoreAuth::new(store, "anthropic", ApiKind::AnthropicMessages);
+    let source =
+        StoreAuth::new(store, "anthropic", ApiKind::AnthropicMessages).without_ambient_env();
     let error = source.request_auth().await.expect_err("no credential");
     assert!(matches!(error, ProviderError::Auth(_)), "must classify as auth: {error:?}");
     let message = error.to_string();

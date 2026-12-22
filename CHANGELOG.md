@@ -9,6 +9,18 @@ The version on `main` is always the next release. The first change to what ships
 `Cargo.toml`, `Cargo.lock`) after a release bumps it one step and opens its section here, and later
 changes add to that section until it ships; `scripts/version-check.py` holds them to it.
 
+## [0.2.3]
+
+### Fixed
+
+- luxe in your editor, or a session left open, now sees models released after it started. It
+  checks the models.dev catalog again every six hours while it runs, not only at start, and a new
+  model shows the next time you open `/model` or start a thread.
+- The built-in model catalog is current again, with Claude Opus 5.6 and Sonnet 5.6 and the
+  GPT-6.x models. Its weekly update had stopped when one Azure model family left models.dev.
+- `LUXE_MODELS_DEV_TTL` can't go below 60 seconds, so a value of `0` no longer checks without
+  pause.
+
 ## [0.2.2]
 
 ### Fixed

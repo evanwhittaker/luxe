@@ -38,6 +38,10 @@ shine-text.md       export-ignore
 # Development scripts whose inputs are the export-ignored files above
 scripts/tool-ergonomics.sh export-ignore
 
+# Personal desktop helpers built beside luxe (luxe-pick), each its own Cargo workspace. Kept here so
+# they're versioned and reach other machines with a pull; they aren't part of luxe and don't ship.
+apps/**             export-ignore
+
 # Automation that changes the tree on its own. The public repository is this one's export, and each
 # sync replaces its tree, so a bump or a snapshot merged there alone would be reverted by the next
 # sync. Dependabot and the weekly jobs run here, and what they land reaches the public repository
